@@ -40,15 +40,16 @@ describe("holidayTheme.service", () => {
     });
 
     it("decides 'today' in the platform time zone, not UTC", async () => {
-        // 22:00 UTC on 26 Dec is already 27 Dec (New Year season) in Dar es Salaam
-        const status = await holidayThemeService.getStatus({ now: new Date("2026-12-26T22:00:00Z") });
-        expect(status).toMatchObject({ active: true, mode: "newyear", today: "2026-12-27" });
+        // 21:30 UTC on 31 Dec is already 1 Jan (New Year) in Dar es Salaam
+        const status = await holidayThemeService.getStatus({ now: new Date("2026-12-31T21:30:00Z") });
+        expect(status).toMatchObject({ active: true, mode: "newyear", today: "2027-01-01" });
     });
 
     it("honours HOLIDAY_THEME_TIMEZONE", async () => {
         process.env.HOLIDAY_THEME_TIMEZONE = "UTC";
-        const status = await holidayThemeService.getStatus({ now: new Date("2026-12-26T22:00:00Z") });
-        expect(status).toMatchObject({ mode: "christmas", today: "2026-12-26", timezone: "UTC" });
+        // same instant as above, but in UTC it is still 31 Dec, so New Year has not started
+        const status = await holidayThemeService.getStatus({ now: new Date("2026-12-31T21:30:00Z") });
+        expect(status).toMatchObject({ active: false, today: "2026-12-31", timezone: "UTC" });
     });
 
     it("public status exposes only { active, mode }", async () => {
@@ -56,7 +57,7 @@ describe("holidayTheme.service", () => {
             holiday_theme_enabled: "true",
             holiday_theme_mode: "auto",
             holiday_theme_start_date: "2026-12-01",
-            holiday_theme_end_date: "2027-01-03"
+            holiday_theme_end_date: "2027-01-10"
         });
         const pub = await holidayThemeService.getPublicStatus({ now: christmasDay });
         expect(pub).toEqual({ active: true, mode: "christmas" });

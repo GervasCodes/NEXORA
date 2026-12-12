@@ -108,7 +108,7 @@ The theme is purely decorative (falling snow, header lights and a Santa hat for 
 | Setting | Values | Effect |
 |---|---|---|
 | `holiday_theme_enabled` | `true` / `false` | The main on/off switch. Off means no decorations for anyone. |
-| `holiday_theme_mode` | `auto`, `christmas`, `newyear` | `auto` shows Christmas from 1 Dec to 26 Dec and New Year from 27 Dec to 3 Jan, and nothing the rest of the year. `christmas` or `newyear` forces that theme while the switch is on. |
+| `holiday_theme_mode` | `auto`, `christmas`, `newyear` | `auto` shows Christmas from 1 Dec to 30 Dec and New Year from 1 Jan to 10 Jan, and nothing the rest of the year. `christmas` or `newyear` forces that theme while the switch is on. |
 | `holiday_theme_start_date`, `holiday_theme_end_date` | `YYYY-MM-DD`, or blank | Optional. The theme only shows between these dates (inclusive). A blank side is open-ended. |
 
 "Today" is judged in Tanzania time (Africa/Dar_es_Salaam), so New Year starts at midnight in Dar es Salaam even though the server runs on UTC.

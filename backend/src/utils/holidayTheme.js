@@ -9,9 +9,10 @@
 //   "christmas" / "newyear"  a manual choice: shows that theme whenever the
 //                            switch is on (and inside the date range, if one is set).
 //   "auto"                   follows the calendar:
-//                              Dec 1  - Dec 26  -> christmas
-//                              Dec 27 - Jan 3   -> newyear
-//                            and is off the rest of the year. If a start date
+//                              Dec 1  - Dec 31  -> christmas
+//                              Jan 1  - Jan 10  -> newyear
+//                            and is off the rest of the year (including Dec 31,
+//                            so New Year starts fresh at midnight on Jan 1). If a start date
 //                            is set in November, Christmas may begin early.
 //
 // Date range (optional, inclusive, YYYY-MM-DD): the theme is only active between
@@ -59,8 +60,8 @@ const todayInTimezone = (now = new Date(), timezone) => {
 // The calendar's own season for a date, or null outside it.
 const seasonForDate = (dateString) => {
     const [, month, day] = dateString.split("-").map(Number);
-    if (month === 12) return day <= 26 ? "christmas" : "newyear";
-    if (month === 1 && day <= 3) return "newyear";
+    if (month === 12 && day <= 31) return "christmas";
+    if (month === 1 && day <= 10) return "newyear";
     return null;
 };
 

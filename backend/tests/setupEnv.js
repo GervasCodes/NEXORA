@@ -62,3 +62,11 @@ process.env.EMAIL_LOGO_URL = "";
 // answer 503 before the role guard runs, which broke tests/integration/roleMatrix.test.js. Pin it off.
 process.env.PAYMENTS_MAINTENANCE = "";
 process.env.PAYMENTS_MAINTENANCE_TESTER_IDS = "";
+
+// Same dotenv leak as above: a real backend/.env with HOLIDAY_THEME_FORCE_OFF=true (the kill switch) makes
+// the holiday-theme endpoint answer "off" for every request, which broke
+// tests/integration/holidayTheme.routes.test.js ("is on for a manual mode"). Pin the holiday env vars here;
+// the tests that need the kill switch set it themselves.
+process.env.HOLIDAY_THEME_FORCE_OFF = "";
+process.env.HOLIDAY_THEME_DEFAULT = "";
+process.env.HOLIDAY_THEME_TIMEZONE = "";

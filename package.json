@@ -1,0 +1,14 @@
+{
+  "name": "nexora",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Convenience scripts for the NEXORA monorepo. Each app (backend, frontend, database) keeps its own package.json.",
+  "scripts": {
+    "install:all": "npm --prefix database install && npm --prefix backend install && npm --prefix frontend install",
+    "build": "npm --prefix frontend run build",
+    "test:backend": "npm --prefix backend test",
+    "test:frontend": "npm --prefix frontend test",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev"
+  }
+}

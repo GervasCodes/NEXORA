@@ -17,21 +17,22 @@ describe("seasonForDate / auto mode", () => {
         ["2026-12-01", "christmas"],
         ["2026-12-25", "christmas"],
         ["2026-12-26", "christmas"],
-        ["2026-12-27", "newyear"],
-        ["2026-12-31", "newyear"],
+        ["2026-12-30", "christmas"],
+        ["2026-12-31", null],
         ["2027-01-01", "newyear"],
-        ["2027-01-03", "newyear"],
-        ["2027-01-04", null],
+        ["2027-01-10", "newyear"],
+        ["2027-01-11", null],
         ["2027-07-15", null]
     ])("%s -> %s", (date, expected) => {
         expect(seasonForDate(date)).toBe(expected);
     });
 
     it("rolls from the Christmas look to the New Year look and back to off across the year change", () => {
-        expect(on("2026-12-26")).toMatchObject({ active: true, mode: "christmas", reason: "season" });
-        expect(on("2026-12-27")).toMatchObject({ active: true, mode: "newyear" });
-        expect(on("2027-01-03")).toMatchObject({ active: true, mode: "newyear" });
-        expect(on("2027-01-04")).toEqual({ active: false, mode: null, reason: "outside_season" });
+        expect(on("2026-12-30")).toMatchObject({ active: true, mode: "christmas", reason: "season" });
+        expect(on("2026-12-31")).toEqual({ active: false, mode: null, reason: "outside_season" });
+        expect(on("2027-01-01")).toMatchObject({ active: true, mode: "newyear" });
+        expect(on("2027-01-10")).toMatchObject({ active: true, mode: "newyear" });
+        expect(on("2027-01-11")).toEqual({ active: false, mode: null, reason: "outside_season" });
     });
 
     it("is off outside the season", () => {
@@ -72,12 +73,12 @@ describe("date range", () => {
     });
 
     it("works across the December to January rollover", () => {
-        const range = { startDate: "2026-12-20", endDate: "2027-01-05" };
-        expect(on("2026-12-31", range)).toMatchObject({ active: true, mode: "newyear" });
+        const range = { startDate: "2026-12-20", endDate: "2027-01-12" };
+        expect(on("2026-12-29", range)).toMatchObject({ active: true, mode: "christmas" });
         expect(on("2027-01-02", range)).toMatchObject({ active: true, mode: "newyear" });
         // inside the range but past the calendar's New Year season, auto has nothing to show
-        expect(on("2027-01-04", range)).toMatchObject({ active: false, reason: "outside_season" });
-        expect(on("2027-01-06", range)).toMatchObject({ active: false, reason: "after_window" });
+        expect(on("2027-01-11", range)).toMatchObject({ active: false, reason: "outside_season" });
+        expect(on("2027-01-13", range)).toMatchObject({ active: false, reason: "after_window" });
     });
 
     it("a fixed mode runs for the whole range, even outside the calendar season", () => {

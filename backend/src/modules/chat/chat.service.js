@@ -107,7 +107,7 @@ exports.getMessages = async (conversationId, userId) => {
     return messages.map((m) => ({ ...m, reactions: reactionsByMessage[m.id] || [] }));
 };
 
-exports.sendMessage = async (conversationId, senderId, message, attachment) => {
+exports.sendMessage = async (conversationId, senderId, message, attachment, replyToId) => {
     const text = (message || "").trim();
 
     if (!text && !attachment) {
@@ -116,11 +116,20 @@ exports.sendMessage = async (conversationId, senderId, message, attachment) => {
 
     const conversation = await exports.assertParticipant(conversationId, senderId);
 
+    let replyTarget = null;
+    if (replyToId) {
+        replyTarget = await chatRepository.findReplyTarget(conversationId, replyToId);
+        if (!replyTarget) {
+            throw new Error("The message you are replying to was not found");
+        }
+    }
+
     const messageId = await chatRepository.createMessage(
         conversationId,
         senderId,
         text,
-        attachment
+        attachment,
+        replyTarget ? replyTarget.id : null
     );
 
     await chatRepository.touchConversation(conversationId);
@@ -130,6 +139,11 @@ exports.sendMessage = async (conversationId, senderId, message, attachment) => {
         conversation_id: conversationId,
         sender_id: senderId,
         message: text,
+        reply_to_id: replyTarget ? replyTarget.id : null,
+        reply_sender_id: replyTarget ? replyTarget.sender_id : null,
+        reply_message: replyTarget && !replyTarget.is_deleted ? replyTarget.message : null,
+        reply_attachment_type: replyTarget && !replyTarget.is_deleted ? replyTarget.attachment_type : null,
+        reply_is_deleted: replyTarget ? !!replyTarget.is_deleted : null,
         attachment_url: attachment?.url || null,
         attachment_type: attachment?.type || null,
         attachment_name: attachment?.name || null,
@@ -215,7 +229,7 @@ exports.sendMessage = async (conversationId, senderId, message, attachment) => {
 // Uploads the file then delegates to sendMessage so attachments go
 // through the exact same broadcast/notify path as a text message -
 // an attachment message is just a message with a caption attached to it.
-exports.sendAttachment = async (conversationId, senderId, file, caption) => {
+exports.sendAttachment = async (conversationId, senderId, file, caption, replyToId) => {
     if (!file) {
         throw new Error("No file uploaded");
     }
@@ -235,7 +249,7 @@ exports.sendAttachment = async (conversationId, senderId, file, caption) => {
         size: file.size
     };
 
-    return exports.sendMessage(conversationId, senderId, caption, attachment);
+    return exports.sendMessage(conversationId, senderId, caption, attachment, replyToId);
 };
 
 exports.markAsRead = async (conversationId, userId) => {

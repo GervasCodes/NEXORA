@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import api from "../api/client";
 import { useDataSaver } from "./DataSaverContext";
+import { parseCelebration } from "../utils/celebration";
 
 // Phase 4: tells the storefront whether to draw the Christmas / New Year
 // theme. The on/off decision is made on the server (admin switch + dates +
@@ -12,11 +13,27 @@ import { useDataSaver } from "./DataSaverContext";
 // everything that draws (HolidayLayer, header lights, the logo hat) is a
 // separate lazy chunk that is only requested when `visible` is true.
 //
-// `visible` is what the UI should act on. It is false when:
+// `visible` is what the UI should act on for the FULL animated theme. It is
+// false when:
 //   - the server says the theme is off (or the request failed),
 //   - the visitor turned it off (remembered in localStorage),
 //   - the device asks for reduced motion, or
 //   - data saver is on.
+//
+// `lite` (Phase 0 decision): when the theme is live and wanted but the full
+// version is suppressed for motion or data reasons, the visitor still gets a
+// LIGHT static version - header lights / sparkles and the logo accent with no
+// animation, and no canvas. Data Saver turns itself on automatically on
+// 2G/3G and `saveData` connections, which is most mobile visitors in
+// Tanzania, so without this most real visitors would never see anything.
+// The cost is a few tiny SVG/CSS elements from the already-lazy header chunk;
+// the heavy canvas layer is never downloaded. `suppressedBy` says why, so the
+// toggle can show the reason.
+//
+// Phase 2: the same endpoint also carries `celebration` during the New Year
+// window (31 Dec countdown, 1-10 Jan celebration). It is parsed here (tiny) and
+// acted on by CelebrationMount; `previewCelebration()` lets an admin replay it
+// at any time from the Platform settings page.
 
 const MODES = new Set(["christmas", "newyear"]);
 const DISMISS_KEY = "nexora_holiday_dismissed";
@@ -88,7 +105,12 @@ const DEFAULT_VALUE = {
     year: new Date().getFullYear(),
     dismissed: false,
     suppressed: false,
+    suppressedBy: null,
     visible: false,
+    lite: false,
+    celebration: null,
+    previewNonce: 0,
+    previewCelebration: noop,
     dismiss: noop,
     restore: noop,
     toggle: noop
@@ -98,6 +120,8 @@ const HolidayContext = createContext(DEFAULT_VALUE);
 
 export function HolidayProvider({ children }) {
     const [status, setStatus] = useState(OFF);
+    const [celebration, setCelebration] = useState(null);
+    const [previewNonce, setPreviewNonce] = useState(0);
     const [dismissedKey, setDismissedKey] = useState(readDismissed);
     const reducedMotion = usePrefersReducedMotion();
     const dataSaver = Boolean(useDataSaver()?.enabled);
@@ -115,7 +139,9 @@ export function HolidayProvider({ children }) {
                 const res = await api.get("/holiday-theme");
                 const data = res?.data?.data;
                 if (cancelled) return;
-                setStatus(data?.active && MODES.has(data.mode) ? { active: true, mode: data.mode } : OFF);
+                const on = Boolean(data?.active && MODES.has(data.mode));
+                setStatus(on ? { active: true, mode: data.mode } : OFF);
+                setCelebration(on ? parseCelebration(data.celebration) : null);
             } catch {
                 /* decorative feature: keep whatever we had (off on first load) */
             }
@@ -139,6 +165,8 @@ export function HolidayProvider({ children }) {
     const dismissed = active && dismissedKey === seasonKey(mode);
     const suppressed = reducedMotion || dataSaver;
     const visible = active && !dismissed && !suppressed;
+    const lite = active && !dismissed && suppressed;
+    const suppressedBy = reducedMotion ? "reducedMotion" : dataSaver ? "dataSaver" : null;
 
     const dismiss = useCallback(() => {
         if (!mode) return;
@@ -153,13 +181,18 @@ export function HolidayProvider({ children }) {
     }, []);
 
     const toggle = useCallback(() => {
-        if (visible) dismiss();
+        if (visible || lite) dismiss();
         else restore();
-    }, [visible, dismiss, restore]);
+    }, [visible, lite, dismiss, restore]);
+
+    const previewCelebration = useCallback(() => setPreviewNonce((n) => n + 1), []);
 
     const value = useMemo(
-        () => ({ active, mode, year, dismissed, suppressed, visible, dismiss, restore, toggle }),
-        [active, mode, year, dismissed, suppressed, visible, dismiss, restore, toggle]
+        () => ({
+            active, mode, year, dismissed, suppressed, suppressedBy, visible, lite,
+            celebration, previewNonce, previewCelebration, dismiss, restore, toggle
+        }),
+        [active, mode, year, dismissed, suppressed, suppressedBy, visible, lite, celebration, previewNonce, previewCelebration, dismiss, restore, toggle]
     );
 
     return <HolidayContext.Provider value={value}>{children}</HolidayContext.Provider>;

@@ -9,6 +9,8 @@ import PageTransition from "./components/PageTransition";
 import RouteProgressBar from "./components/RouteProgressBar";
 import ScrollToTop from "./components/ScrollToTop";
 import HolidayMount from "./components/HolidayMount";
+import { isThreadRoute as isThreadPath, shouldHideFooter } from "./utils/footerRoutes";
+import CelebrationMount from "./components/CelebrationMount";
 import UpdateAvailableBanner from "./components/UpdateAvailableBanner";
 import NetworkStatusNotice from "./components/NetworkStatusNotice";
 import SocketStatusBar from "./components/SocketStatusBar";
@@ -63,6 +65,7 @@ const OrderTrackingPage = lazy(() => import("./pages/OrderTrackingPage"));
 const Bookings = lazy(() => import("./pages/Bookings"));
 const BookingDetail = lazy(() => import("./pages/BookingDetail"));
 const Messages = lazy(() => import("./pages/Messages"));
+const AssistantPage = lazy(() => import("./pages/AssistantPage"));
 const ConversationThread = lazy(() => import("./pages/ConversationThread"));
 const Account = lazy(() => import("./pages/Account"));
 const Saved = lazy(() => import("./pages/Saved"));
@@ -195,13 +198,10 @@ export default function App() {
     const isFeedRoute = location.pathname === "/feed";
     // An open conversation is a full-screen view with its own top bar:
     // no storefront header, footer or floating buttons.
-    const isThreadRoute = /^\/messages\/[^/]+\/?$/.test(location.pathname);
-    // Checkout and the auth forms are focused, single-task flows - the
-    // footer's nav/legal/social links are a distraction there, same
-    // reasoning AppBottomNav already applied to hide itself on these
-    // routes (see its old HIDDEN_ROUTE regex, now folded in here too).
-    const isCheckoutRoute = location.pathname === "/checkout";
-    const isAuthFormRoute = location.pathname === "/login" || location.pathname === "/register";
+    const isThreadRoute = isThreadPath(location.pathname);
+    // Where the footer is hidden (focused task screens, chat, dashboards)
+    // is decided in one place: utils/footerRoutes.js.
+    const hideFooter = shouldHideFooter(location.pathname);
 
     // Banner queue: cookie notice first, then install and update banners.
     const [updateVisible, setUpdateVisible] = useState(false);
@@ -315,6 +315,7 @@ export default function App() {
             <RouteProgressBar />
             <ScrollToTop />
             <HolidayMount />
+            <CelebrationMount />
 
             <main id="main-content" tabIndex={-1} className="flex-1">
                 <Suspense fallback={<RouteFallback />}>
@@ -371,6 +372,7 @@ export default function App() {
                         <Route path="/affiliate" element={<RequireBuyer><Affiliate /></RequireBuyer>} />
                         <Route path="/live-selling" element={<LiveSelling />} />
 
+                        <Route path="/assistant" element={<AssistantPage />} />
                         <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
                         <Route path="/messages/:id" element={<RequireAuth><ConversationThread /></RequireAuth>} />
                         <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
@@ -509,7 +511,7 @@ export default function App() {
                 </Suspense>
             </main>
 
-            {!isAdminRoute && !isThreadRoute && !isCheckoutRoute && !isAuthFormRoute && <Footer />}
+            {!hideFooter && <Footer />}
 
             {showNexoraAI && <NexoraAIDrawer />}
             {!isAdminRoute && !isFeedRoute && !isThreadRoute && (

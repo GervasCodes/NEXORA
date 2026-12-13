@@ -1,19 +1,13 @@
 import { useEffect, useRef } from "react";
-import {
-    MAX_BURST_PARTICLES,
-    SNOW_COLORS,
-    createBurst,
-    createSnow,
-    createSparkles,
-    stepBurst,
-    stepSnow
-} from "./particles";
+import FireworksCanvas from "./FireworksCanvas";
+import { SNOW_COLORS, createSnow, stepSnow } from "./particles";
 
 // Phase 4: the full-page animation. Loaded lazily by HolidayMount only when
 // the theme is visible, so it costs nothing for everyone else.
 //
 //   christmas -> soft falling snow
-//   newyear   -> gentle firework / confetti bursts plus slow gold sparkles
+//   newyear   -> gentle fireworks plus slow gold sparkles (FireworksCanvas,
+//                "ambient" budget; Phase 2 replaced the old confetti bursts)
 //
 // One fixed canvas, pointer-events: none (it never receives a click or a
 // touch), sitting under the sticky header and far under dialogs. It does not
@@ -25,23 +19,13 @@ const MAX_DPR = 1.5;
 
 const isDark = () => document.documentElement.classList.contains("dark");
 
-const drawStar = (ctx, x, y, size) => {
-    const s = size;
-    const i = size * 0.28;
-    ctx.beginPath();
-    ctx.moveTo(x, y - s);
-    ctx.lineTo(x + i, y - i);
-    ctx.lineTo(x + s, y);
-    ctx.lineTo(x + i, y + i);
-    ctx.lineTo(x, y + s);
-    ctx.lineTo(x - i, y + i);
-    ctx.lineTo(x - s, y);
-    ctx.lineTo(x - i, y - i);
-    ctx.closePath();
-    ctx.fill();
-};
-
 export default function HolidayLayer({ mode }) {
+    if (mode === "newyear") return <FireworksCanvas intensity="ambient" sparkles layer="newyear" />;
+    return <SnowLayer />;
+}
+
+function SnowLayer() {
+    const mode = "christmas";
     const canvasRef = useRef(null);
 
     useEffect(() => {
@@ -55,10 +39,6 @@ export default function HolidayLayer({ mode }) {
         let raf = 0;
         let last = 0;
         let snow = [];
-        let sparkles = [];
-        const burst = [];
-        let nextBurstIn = 0.6;
-        let clock = 0;
 
         const resize = () => {
             width = window.innerWidth;
@@ -67,8 +47,7 @@ export default function HolidayLayer({ mode }) {
             canvas.width = Math.round(width * dpr);
             canvas.height = Math.round(height * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            if (mode === "christmas") snow = createSnow(width, height);
-            if (mode === "newyear") sparkles = createSparkles(width, height);
+            snow = createSnow(width, height);
         };
 
         const drawSnow = () => {
@@ -86,51 +65,12 @@ export default function HolidayLayer({ mode }) {
             }
         };
 
-        const drawNewYear = (dt) => {
-            nextBurstIn -= dt;
-            if (nextBurstIn <= 0) {
-                const room = MAX_BURST_PARTICLES - burst.length;
-                if (room > 8) burst.push(...createBurst(width, height, room));
-                nextBurstIn = 2.2 + Math.random() * 1.8;
-            }
-            stepBurst(burst, dt);
-
-            ctx.fillStyle = "#E9B824";
-            for (const s of sparkles) {
-                const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(clock * s.speed + s.phase));
-                ctx.globalAlpha = a;
-                drawStar(ctx, s.x, s.y, s.size);
-            }
-
-            for (const p of burst) {
-                ctx.globalAlpha = Math.max(0, 1 - p.life / p.ttl);
-                ctx.fillStyle = p.color;
-                if (p.confetti) {
-                    ctx.save();
-                    ctx.translate(p.x, p.y);
-                    ctx.rotate(p.rot);
-                    ctx.fillRect(-p.size / 2, -p.size, p.size, p.size * 2);
-                    ctx.restore();
-                } else {
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-            ctx.globalAlpha = 1;
-        };
-
         const frame = (now) => {
             const dt = last ? Math.min((now - last) / 1000, MAX_DT) : 0;
             last = now;
-            clock += dt;
             ctx.clearRect(0, 0, width, height);
-            if (mode === "christmas") {
-                stepSnow(snow, dt, width, height);
-                drawSnow();
-            } else if (mode === "newyear") {
-                drawNewYear(dt);
-            }
+            stepSnow(snow, dt, width, height);
+            drawSnow();
             raf = requestAnimationFrame(frame);
         };
 
@@ -158,7 +98,7 @@ export default function HolidayLayer({ mode }) {
             window.removeEventListener("resize", resize);
             document.removeEventListener("visibilitychange", onVisibility);
         };
-    }, [mode]);
+    }, []);
 
     return (
         <canvas

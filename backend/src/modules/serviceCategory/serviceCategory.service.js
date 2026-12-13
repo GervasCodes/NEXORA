@@ -1,5 +1,6 @@
 const serviceCategoryRepository = require("./serviceCategory.repository");
 const { uploadToCloudinary } = require("../../utils/cloudinaryUpload");
+const mapLimit = require("../../utils/mapLimit");
 
 const toSlug = (name) =>
     name.toLowerCase().trim().replace(/\s+/g, "-").replace(/[^\w-]/g, "");
@@ -20,12 +21,10 @@ exports.listForAdmin = async () => {
 exports.listWithCounts = async () => {
     const categories = await serviceCategoryRepository.findAllActive();
 
-    return Promise.all(
-        categories.map(async (category) => ({
-            ...category,
-            serviceCount: await serviceCategoryRepository.countServicesByCategory(category.id)
-        }))
-    );
+    return mapLimit(categories, 3, async (category) => ({
+        ...category,
+        serviceCount: await serviceCategoryRepository.countServicesByCategory(category.id)
+    }));
 };
 
 exports.getBySlug = async (slug) => {

@@ -19,7 +19,7 @@ function Probe() {
     return (
         <div>
             <span data-testid="state">
-                {JSON.stringify({ active: h.active, mode: h.mode, visible: h.visible, dismissed: h.dismissed, suppressed: h.suppressed })}
+                {JSON.stringify({ active: h.active, mode: h.mode, visible: h.visible, lite: h.lite, suppressedBy: h.suppressedBy, dismissed: h.dismissed, suppressed: h.suppressed })}
             </span>
             <button type="button" onClick={h.toggle}>toggle</button>
         </div>
@@ -96,13 +96,31 @@ describe("HolidayContext", () => {
     it("is suppressed (not visible) when the device prefers reduced motion", async () => {
         setReducedMotion(true);
         await mountWith({ active: true, mode: "christmas" });
-        expect(state()).toMatchObject({ active: true, suppressed: true, visible: false });
+        // Phase 0 decision: the full theme is off but the light version shows.
+        expect(state()).toMatchObject({ active: true, suppressed: true, visible: false, lite: true, suppressedBy: "reducedMotion" });
     });
 
     it("is suppressed (not visible) when Data Saver is on", async () => {
         mockDataSaver = true;
         await mountWith({ active: true, mode: "christmas" });
-        expect(state()).toMatchObject({ active: true, suppressed: true, visible: false });
+        expect(state()).toMatchObject({ active: true, suppressed: true, visible: false, lite: true, suppressedBy: "dataSaver" });
+    });
+
+    it("the light version is NOT shown when the visitor dismissed the theme, and the toggle works on it", async () => {
+        const user = userEvent.setup();
+        mockDataSaver = true;
+        await mountWith({ active: true, mode: "christmas" });
+        expect(state().lite).toBe(true);
+        await user.click(screen.getByRole("button", { name: "toggle" }));
+        expect(state()).toMatchObject({ lite: false, dismissed: true });
+        await user.click(screen.getByRole("button", { name: "toggle" }));
+        expect(state()).toMatchObject({ lite: true, dismissed: false });
+    });
+
+    it("neither full nor light when the server says the theme is off", async () => {
+        mockDataSaver = true;
+        await mountWith({ active: false, mode: null });
+        expect(state()).toMatchObject({ visible: false, lite: false });
     });
 
     it("the visitor can turn it off, it is remembered, and it can be turned back on", async () => {
@@ -146,5 +164,56 @@ describe("season helpers", () => {
         expect(seasonYear("newyear", new Date(2027, 0, 2))).toBe(2027);
         expect(seasonYear("christmas", new Date(2026, 11, 25))).toBe(2026);
         expect(seasonKey("newyear", new Date(2026, 11, 31))).toBe("newyear:2027");
+    });
+});
+
+describe("HolidayContext: New Year celebration data (Phase 2)", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        apiGet.mockReset();
+        mockDataSaver = false;
+        window.matchMedia = vi.fn().mockImplementation((query) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+        window.requestIdleCallback = (fn) => setTimeout(fn, 0);
+        window.cancelIdleCallback = (id) => clearTimeout(id);
+    });
+
+    function CelebrationProbe() {
+        const h = useHoliday();
+        return (
+            <div>
+                <span data-testid="c">{JSON.stringify(h.celebration)}</span>
+                <span data-testid="n">{h.previewNonce}</span>
+                <button type="button" onClick={h.previewCelebration}>preview</button>
+            </div>
+        );
+    }
+    const mount = async (data) => {
+        apiGet.mockResolvedValue({ data: { data } });
+        render(<HolidayProvider><CelebrationProbe /></HolidayProvider>);
+        await waitFor(() => expect(apiGet).toHaveBeenCalledWith("/holiday-theme"), { timeout: 4000 });
+        await act(async () => {});
+    };
+
+    it("parses the celebration block with a clock offset", async () => {
+        await mount({
+            active: true, mode: "newyear",
+            celebration: { phase: "countdown", year: 2027, startsAt: "2026-12-31T21:00:00.000Z", serverTime: new Date(Date.now() + 90000).toISOString(), durationSeconds: 60 }
+        });
+        const c = JSON.parse(screen.getByTestId("c").textContent);
+        expect(c).toMatchObject({ phase: "countdown", year: 2027, startsAtMs: Date.parse("2026-12-31T21:00:00.000Z"), durationMs: 60000 });
+        expect(Math.abs(c.offsetMs - 90000)).toBeLessThan(2000);
+    });
+
+    it("has no celebration when the server omits it, or when the theme is off", async () => {
+        await mount({ active: true, mode: "christmas" });
+        expect(screen.getByTestId("c").textContent).toBe("null");
+    });
+
+    it("previewCelebration bumps the preview counter each time", async () => {
+        await mount({ active: false, mode: null });
+        expect(screen.getByTestId("n").textContent).toBe("0");
+        await userEvent.click(screen.getByText("preview"));
+        await userEvent.click(screen.getByText("preview"));
+        expect(screen.getByTestId("n").textContent).toBe("2");
     });
 });

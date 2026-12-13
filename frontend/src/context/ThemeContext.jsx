@@ -1,5 +1,13 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 
+import {
+    DEFAULT_PALETTE,
+    PALETTE_STORAGE_KEY,
+    applyPaletteToDocument,
+    isValidPalette,
+    readStoredPalette
+} from "../utils/palettes";
+
 const ThemeContext = createContext(null);
 
 const STORAGE_KEY = "nexora_theme";
@@ -12,6 +20,7 @@ const resolveIsDark = (theme) => (theme === "system" ? systemPrefersDark() : the
 
 const applyToDocument = (isDark) => {
     document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.setAttribute("data-theme-mode", isDark ? "dark" : "light");
 };
 
 const loadStoredTheme = () => {
@@ -21,6 +30,21 @@ const loadStoredTheme = () => {
 
 export function ThemeProvider({ children }) {
     const [theme, setThemeState] = useState(loadStoredTheme);
+    // Phase 6: named colour palette, independent of light/dark/system.
+    const [palette, setPaletteState] = useState(readStoredPalette);
+
+    useEffect(() => {
+        applyPaletteToDocument(palette);
+    }, [palette]);
+
+    const setPalette = useCallback((next) => {
+        if (!isValidPalette(next)) return;
+        try {
+            if (next === DEFAULT_PALETTE) localStorage.removeItem(PALETTE_STORAGE_KEY);
+            else localStorage.setItem(PALETTE_STORAGE_KEY, next);
+        } catch { /* storage blocked: still apply for this session */ }
+        setPaletteState(next);
+    }, []);
 
   
     useEffect(() => {
@@ -53,8 +77,8 @@ export function ThemeProvider({ children }) {
 
     const isDark = resolveIsDark(theme);
     const value = useMemo(
-        () => ({ theme, setTheme, syncFromProfile, isDark }),
-        [theme, setTheme, syncFromProfile, isDark]
+        () => ({ theme, setTheme, syncFromProfile, isDark, palette, setPalette }),
+        [theme, setTheme, syncFromProfile, isDark, palette, setPalette]
     );
 
     return (

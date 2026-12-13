@@ -104,10 +104,17 @@ describe("HolidayToggle", () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    it("is hidden under reduced motion / data saver (a switch would do nothing)", () => {
-        mockHoliday = { active: true, suppressed: true, visible: false, mode: "christmas", toggle: vi.fn() };
-        const { container } = renderToggle();
-        expect(container).toBeEmptyDOMElement();
+    it("under Data Saver it still shows, and the tooltip says it is the light version because of Data Saver", () => {
+        mockHoliday = { active: true, suppressed: true, suppressedBy: "dataSaver", visible: false, lite: true, mode: "christmas", toggle: vi.fn() };
+        renderToggle();
+        expect(screen.getByRole("button", { name: "Turn off festive decorations" })).toBeInTheDocument();
+        expect(screen.getByRole("tooltip")).toHaveTextContent("Light festive decorations (Data Saver is on)");
+    });
+
+    it("under reduced motion the tooltip gives that reason instead", () => {
+        mockHoliday = { active: true, suppressed: true, suppressedBy: "reducedMotion", visible: false, lite: true, mode: "christmas", toggle: vi.fn() };
+        renderToggle();
+        expect(screen.getByRole("tooltip")).toHaveTextContent("reduced motion is on");
     });
 
     it("offers to turn decorations off when on, and on when off", () => {

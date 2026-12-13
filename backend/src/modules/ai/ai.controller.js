@@ -1,3 +1,5 @@
+const conversations = require("./conversation.service");
+const logger = require("../../utils/logger");
 const jwt = require("jsonwebtoken");
 const aiService = require("./ai.service");
 
@@ -21,7 +23,39 @@ const getOptionalUserId = (req) => getOptionalAuth(req).userId;
 exports.chat = async (req, res) => {
     try {
         const { userId, role } = getOptionalAuth(req);
-        const result = await aiService.chat({ userId, role, language: req.body.language, message: req.body.message, history: req.body.history, priorReply: req.body.priorReply });
+        const { message, language, priorReply } = req.body;
+        let history = req.body.history;
+        let conversationId = null;
+        let firstName = null;
+        // Saving chats must never stop the assistant from answering.
+        if (userId) {
+            try {
+                if (req.body.useName !== false) firstName = await conversations.firstName(userId);
+                const found = req.body.conversationId && await conversations.owned(userId, req.body.conversationId);
+                if (found) {
+                    conversationId = found.id;
+                    history = await conversations.history(found.id);
+                }
+            } catch (error) {
+                logger.warn({ err: error }, "ai conversation load failed");
+            }
+        }
+        try {
+            const catalog = await require("./catalogContext")(message);
+            if (catalog) history = [...(Array.isArray(history) ? history.slice(-11) : []), { role: "user", content: catalog }];
+        } catch (error) {
+            logger.warn({ err: error }, "ai catalog lookup failed");
+        }
+        const result = await aiService.chat({ userId, role, language, message: conversations.redact(message), history, priorReply, firstName });
+        if (userId && result.reply) {
+            try {
+                if (!priorReply) conversationId = await conversations.save(userId, conversationId, message, result.reply);
+                else if (conversationId) await conversations.extendLast(conversationId, result.reply);
+                if (conversationId) result.conversationId = conversationId;
+            } catch (error) {
+                logger.warn({ err: error }, "ai conversation save failed");
+            }
+        }
         res.json({ success: true, data: result });
     } catch (error) {
         // A genuinely broken request path shouldn't happen here (the

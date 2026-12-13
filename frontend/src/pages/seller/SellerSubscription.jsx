@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api, { extractErrorMessage } from "../../api/client";
+import PaymentNumberPicker from "../../components/payment/PaymentNumberPicker";
 import { formatMoney, formatDate } from "../../utils/format";
 import Skeleton from "../../components/Skeleton";
 import ErrorState from "../../components/ui/ErrorState";
 import Button from "../../components/ui/Button";
-import PhoneInput from "../../components/PhoneInput";
 import PageMeta from "../../components/PageMeta";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
@@ -24,7 +24,7 @@ export default function SellerSubscription() {
     const [message, setMessage] = useState("");
 
     const [selectedPlan, setSelectedPlan] = useState(null);
-    const [phone, setPhone] = useState("");
+    const [payChoice, setPayChoice] = useState({});
     const [busy, setBusy] = useState(null);
     const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
     const pollRef = useRef(null);
@@ -145,7 +145,7 @@ export default function SellerSubscription() {
         setMessage("");
         setBusy("mobile_money");
         try {
-            const { data } = await api.post("/subscriptions/subscribe", { planCode: selectedPlan.code, phone });
+            const { data } = await api.post("/subscriptions/subscribe", { planCode: selectedPlan.code, ...payChoice });
             setMessage(data.message || "Check your phone to complete the payment.");
             setAwaitingConfirmation(true);
             pollForConfirmation();
@@ -311,14 +311,7 @@ export default function SellerSubscription() {
 
                     <form onSubmit={payWithMobileMoney} className="space-y-3 mb-4">
                         <div>
-                            <label htmlFor="subscriptionPhone" className="block text-sm mb-1">Mobile money phone number</label>
-                            <PhoneInput
-                                id="subscriptionPhone"
-                                value={phone}
-                                onChange={setPhone}
-                                required
-                                disabled={awaitingConfirmation}
-                            />
+                            <PaymentNumberPicker value={payChoice} onChange={setPayChoice} disabled={awaitingConfirmation} required />
                         </div>
                         <Button type="submit" disabled={busy === "mobile_money" || awaitingConfirmation} fullWidth>
                             {busy === "mobile_money" ? "Sending prompt…" : awaitingConfirmation ? "Awaiting confirmation…" : `Pay ${formatMoney(selectedPlan.price)} via mobile money`}

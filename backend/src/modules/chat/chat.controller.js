@@ -97,7 +97,9 @@ exports.sendMessage = async (req, res) => {
         const saved = await chatService.sendMessage(
             req.params.id,
             req.user.id,
-            req.body.message
+            req.body.message,
+            undefined,
+            req.body.reply_to_id
         );
 
         return res.status(201).json({
@@ -119,7 +121,8 @@ exports.sendAttachment = async (req, res) => {
             req.params.id,
             req.user.id,
             req.file,
-            req.body.message
+            req.body.message,
+            req.body.reply_to_id
         );
 
         return res.status(201).json({

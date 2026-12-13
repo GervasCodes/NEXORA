@@ -20,7 +20,7 @@ vi.mock("../../src/hooks/useUnreadMessagesCount", () => ({
 // ThemeToggle (rendered inside Header) reads this - without a mock
 // useTheme() returns the real context's null default and crashes.
 vi.mock("../../src/context/ThemeContext", () => ({
-    useTheme: () => ({ theme: "system", setTheme: vi.fn() })
+    useTheme: () => ({ theme: "system", setTheme: vi.fn(), palette: "default", setPalette: vi.fn() })
 }));
 
 // SearchBox/NotificationBell pull in their own API calls and aren't

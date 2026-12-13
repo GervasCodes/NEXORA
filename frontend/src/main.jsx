@@ -28,6 +28,7 @@ import "@fontsource/inter/latin-700.css";
 import "@fontsource-variable/fraunces/wght.css";
 import "@fontsource-variable/fraunces/wght-italic.css";
 import "./index.css";
+import "./palettes.css";
 
 // Same "degrade gracefully when unconfigured" pattern as the backend
 // (see backend/src/config/sentry.js) - VITE_SENTRY_DSN is optional, so

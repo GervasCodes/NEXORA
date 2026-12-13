@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "test:e2e:update-snapshots": "playwright test --update-snapshots",
     "lint": "eslint src --ext .js,.jsx",
+    "build:palettes": "node scripts/build-palettes.mjs",
     "lint:i18n": "node scripts/check-jsx-literals.mjs src",
     "measure:throttled": "node scripts/measure-throttled.mjs"
   },

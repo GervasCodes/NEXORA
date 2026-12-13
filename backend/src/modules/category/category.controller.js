@@ -290,3 +290,17 @@ exports.cancelScheduledMaintenance = async (req, res) => {
         });
     }
 };
+
+// Phase 0: one call for the home page's top sections - see
+// category.service.js#getHomeBootstrap.
+exports.getHomeBootstrap = async (req, res) => {
+    try {
+        const bundle = await categoryService.getHomeBootstrap();
+        // Public, identical for every visitor: let the browser and any CDN
+        // reuse it briefly instead of asking the server again.
+        res.set("Cache-Control", "public, max-age=15, stale-while-revalidate=60");
+        return res.json({ success: true, data: bundle });
+    } catch (error) {
+        return res.status(400).json({ success: false, message: error.message });
+    }
+};

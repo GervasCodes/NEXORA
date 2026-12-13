@@ -16,6 +16,12 @@ module.exports = {
     },
 
     errors: {
+        UPLOAD_TOO_LARGE: "Faili hiyo ni kubwa mno.",
+        UPLOAD_TOO_MANY: "Faili nyingi mno kwa mara moja.",
+        UPLOAD_BAD_FIELD: "Upakiaji haukuwa katika muundo unaotarajiwa. Tafadhali jaribu tena.",
+        UPLOAD_BAD_TYPE: "Aina hiyo ya faili haikubaliki hapa.",
+        DIRECT_UPLOAD_UNAVAILABLE: "Upakiaji wa picha na video haupatikani kwa sasa. Tafadhali jaribu tena baadaye.",
+        MALWARE: "Faili uliyopakia imeshindwa ukaguzi wa usalama na imekataliwa.",
         ACCOUNT_NOT_FOUND: "Akaunti haikupatikana",
         INCORRECT_PASSWORD: "Nenosiri si sahihi. Akaunti haikufutwa.",
         EMAIL_IN_USE: "Barua pepe hiyo tayari inatumiwa na akaunti nyingine",

@@ -8,6 +8,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { getVerificationTier, VERIFICATION_LABEL_KEYS } from "../utils/verificationTier";
 import { addRecentSearch, clearRecentSearches, getRecentSearches } from "../utils/recentSearches";
 import { getSearchSynonyms } from "../utils/searchSynonyms";
+import useVoiceSearch, { voiceErrorKey } from "../hooks/useVoiceSearch";
 
 const DEBOUNCE_MS = 250;
 const MIN_CHARS = 2;
@@ -82,25 +83,20 @@ function HighlightMatch({ text, query }) {
 }
 
 
-const SpeechRecognitionAPI =
-    typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
-
 
 export default function SearchBox({ placeholder, submitLabel, inputClassName, onNavigate }) {
     const navigate = useNavigate();
     const { format } = useCurrency();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [value, setValue] = useState("");
     const [suggestions, setSuggestions] = useState([]);
     const [open, setOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
-    const [listening, setListening] = useState(false);
     const [parsing, setParsing] = useState(false);
     const [recent, setRecent] = useState(() => getRecentSearches());
     const [trending, setTrending] = useState([]);
     const containerRef = useRef(null);
     const debounceRef = useRef(null);
-    const recognitionRef = useRef(null);
     const parsingRef = useRef(false);
 
     // Trending terms for the empty-input dropdown, shown alongside recent
@@ -265,31 +261,12 @@ export default function SearchBox({ placeholder, submitLabel, inputClassName, on
         }
     };
 
-    const handleVoiceSearch = () => {
-        if (!SpeechRecognitionAPI || listening) return;
-
-        const recognition = new SpeechRecognitionAPI();
-        recognitionRef.current = recognition;
-        recognition.lang = "en-US";
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
-
-        recognition.onstart = () => setListening(true);
-        recognition.onerror = () => setListening(false);
-        recognition.onend = () => setListening(false);
-
-        recognition.onresult = (event) => {
-            const transcript = event.results[0][0].transcript;
-            setValue(transcript);
-            goToResults(transcript);
-        };
-
-        recognition.start();
-    };
-
-    useEffect(() => {
-        return () => recognitionRef.current?.abort();
-    }, []);
+    const voice = useVoiceSearch({
+        language,
+        onInterim: (text) => setValue(text),
+        onResult: (text) => { setValue(text); goToResults(text); }
+    });
+    const listening = voice.listening;
 
     return (
         <div ref={containerRef} className="relative flex-1">
@@ -308,16 +285,17 @@ export default function SearchBox({ placeholder, submitLabel, inputClassName, on
                     autoComplete="off"
                     className={inputClassName}
                 />
-                {SpeechRecognitionAPI && (
+                {voice.supported && (
                     <button
                         type="button"
-                        onClick={handleVoiceSearch}
-                        aria-label={listening ? "Listening…" : "Search by voice"}
+                        onClick={voice.toggle}
+                        aria-label={listening ? t("voice.listening") : t("voice.start")}
+                        aria-pressed={listening}
                         className={`bg-paper px-2.5 flex items-center justify-center transition-colors ${
                             listening ? "text-coral animate-pulse" : "text-ash hover:text-ink"
                         }`}
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4" aria-hidden="true">
                             <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z" />
                             <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" />
                         </svg>
@@ -327,6 +305,9 @@ export default function SearchBox({ placeholder, submitLabel, inputClassName, on
                     {submitLabel}
                 </button>
             </form>
+            <p role="status" aria-live="polite" className={voice.state === "error" ? "text-coral text-xs mt-1" : "sr-only"}>
+                {voice.state === "error" ? t(voiceErrorKey(voice.errorCode)) : listening ? t("voice.listening") : ""}
+            </p>
 
             {open && value.trim().length === 0 && (recent.length > 0 || trending.length > 0) && (
                 <div id="searchbox-suggestions" className="absolute top-full left-0 right-0 mt-1 glass-strong rounded-md shadow-lg overflow-hidden z-50">

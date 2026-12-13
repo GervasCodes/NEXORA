@@ -5,6 +5,10 @@ const {
     todayInTimezone,
     seasonForDate,
     resolveHolidayTheme,
+    resolveCelebration,
+    zonedMidnight,
+    NEW_YEAR_EVE_COUNTDOWN,
+    CELEBRATION_DURATION_SECONDS,
     isTruthyFlag
 } = require("../../../src/utils/holidayTheme");
 
@@ -18,7 +22,7 @@ describe("seasonForDate / auto mode", () => {
         ["2026-12-25", "christmas"],
         ["2026-12-26", "christmas"],
         ["2026-12-30", "christmas"],
-        ["2026-12-31", null],
+        ["2026-12-31", "newyear"],
         ["2027-01-01", "newyear"],
         ["2027-01-10", "newyear"],
         ["2027-01-11", null],
@@ -29,7 +33,7 @@ describe("seasonForDate / auto mode", () => {
 
     it("rolls from the Christmas look to the New Year look and back to off across the year change", () => {
         expect(on("2026-12-30")).toMatchObject({ active: true, mode: "christmas", reason: "season" });
-        expect(on("2026-12-31")).toEqual({ active: false, mode: null, reason: "outside_season" });
+        expect(on("2026-12-31")).toMatchObject({ active: true, mode: "newyear", reason: "season" });
         expect(on("2027-01-01")).toMatchObject({ active: true, mode: "newyear" });
         expect(on("2027-01-10")).toMatchObject({ active: true, mode: "newyear" });
         expect(on("2027-01-11")).toEqual({ active: false, mode: null, reason: "outside_season" });
@@ -129,5 +133,57 @@ describe("isValidDateString / isTruthyFlag", () => {
     it("reads env-style flags", () => {
         ["true", "TRUE", "1", "yes", "on", " true "].forEach((v) => expect(isTruthyFlag(v)).toBe(true));
         ["false", "0", "", undefined, "off", "no"].forEach((v) => expect(isTruthyFlag(v)).toBe(false));
+    });
+});
+
+
+describe("zonedMidnight", () => {
+    it("is 21:00 UTC the evening before for Dar es Salaam (UTC+3, no daylight saving)", () => {
+        expect(zonedMidnight("2027-01-01", "Africa/Dar_es_Salaam").toISOString()).toBe("2026-12-31T21:00:00.000Z");
+    });
+    it("is plain midnight in UTC and falls back to the platform zone for a bad name", () => {
+        expect(zonedMidnight("2027-01-01", "UTC").toISOString()).toBe("2027-01-01T00:00:00.000Z");
+        expect(zonedMidnight("2027-01-01", "Not/AZone").toISOString()).toBe("2026-12-31T21:00:00.000Z");
+    });
+    it("handles a zone behind UTC across the year change", () => {
+        expect(zonedMidnight("2027-01-01", "America/New_York").toISOString()).toBe("2027-01-01T05:00:00.000Z");
+    });
+});
+
+describe("resolveCelebration (31 Dec countdown, 1-10 Jan celebration)", () => {
+    const tz = "Africa/Dar_es_Salaam";
+    const live = { active: true, mode: "newyear", timezone: tz };
+
+    it("keeps the countdown decision in one constant, on by default", () => {
+        expect(NEW_YEAR_EVE_COUNTDOWN).toBe(true);
+        expect(CELEBRATION_DURATION_SECONDS).toBe(60);
+    });
+
+    it("counts down on 31 Dec towards midnight of the NEXT year", () => {
+        expect(resolveCelebration({ ...live, today: "2026-12-31" })).toEqual({
+            phase: "countdown", year: 2027, startsAt: "2026-12-31T21:00:00.000Z"
+        });
+    });
+
+    it("is the celebration phase from 1 to 10 Jan, with the same midnight", () => {
+        for (const day of ["2027-01-01", "2027-01-05", "2027-01-10"]) {
+            expect(resolveCelebration({ ...live, today: day })).toEqual({
+                phase: "celebration", year: 2027, startsAt: "2026-12-31T21:00:00.000Z"
+            });
+        }
+    });
+
+    it("has no phase before 31 Dec, after 10 Jan, for Christmas, when inactive, or when switched off", () => {
+        const none = { phase: null, year: null, startsAt: null };
+        expect(resolveCelebration({ ...live, today: "2026-12-30" })).toEqual(none);
+        expect(resolveCelebration({ ...live, today: "2027-01-11" })).toEqual(none);
+        expect(resolveCelebration({ ...live, mode: "christmas", today: "2027-01-02" })).toEqual(none);
+        expect(resolveCelebration({ ...live, active: false, today: "2027-01-02" })).toEqual(none);
+        expect(resolveCelebration({ ...live, enabled: false, today: "2027-01-02" })).toEqual(none);
+    });
+
+    it("is stopped by the kill switch because the theme is inactive then", () => {
+        const theme = resolveHolidayTheme({ ...base, forcedOff: true, today: "2027-01-01" });
+        expect(resolveCelebration({ ...theme, today: "2027-01-01", timezone: tz }).phase).toBeNull();
     });
 });

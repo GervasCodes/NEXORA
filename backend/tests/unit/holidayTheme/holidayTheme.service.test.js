@@ -49,7 +49,9 @@ describe("holidayTheme.service", () => {
         process.env.HOLIDAY_THEME_TIMEZONE = "UTC";
         // same instant as above, but in UTC it is still 31 Dec, so New Year has not started
         const status = await holidayThemeService.getStatus({ now: new Date("2026-12-31T21:30:00Z") });
-        expect(status).toMatchObject({ active: false, today: "2026-12-31", timezone: "UTC" });
+        // still 31 Dec in UTC: the countdown day, not New Year itself
+        expect(status).toMatchObject({ active: true, today: "2026-12-31", timezone: "UTC" });
+        expect(status.celebration).toMatchObject({ phase: "countdown", year: 2027, startsAt: "2027-01-01T00:00:00.000Z" });
     });
 
     it("public status exposes only { active, mode }", async () => {
@@ -66,5 +68,49 @@ describe("holidayTheme.service", () => {
 
     it("public status has a null mode when inactive", async () => {
         await expect(holidayThemeService.getPublicStatus({ now: new Date("2026-06-01T09:00:00Z") })).resolves.toEqual({ active: false, mode: null });
+    });
+    describe("New Year celebration in the public status", () => {
+        const at = (iso) => ({ now: new Date(iso) });
+
+        it("adds the celebration block only during the New Year window, with the server clock", async () => {
+            const countdown = await holidayThemeService.getPublicStatus(at("2026-12-31T12:00:00Z"));
+            expect(countdown).toEqual({
+                active: true,
+                mode: "newyear",
+                celebration: {
+                    phase: "countdown", year: 2027, startsAt: "2026-12-31T21:00:00.000Z",
+                    serverTime: "2026-12-31T12:00:00.000Z", durationSeconds: 60
+                }
+            });
+            const after = await holidayThemeService.getPublicStatus(at("2027-01-02T08:00:00Z"));
+            expect(after.celebration).toMatchObject({ phase: "celebration", year: 2027 });
+            const christmas = await holidayThemeService.getPublicStatus(at("2026-12-25T08:00:00Z"));
+            expect(christmas.celebration).toBeUndefined();
+        });
+
+        it("flips from countdown to celebration exactly at midnight Dar es Salaam", async () => {
+            const before = await holidayThemeService.getPublicStatus(at("2026-12-31T20:59:59Z"));
+            const exactly = await holidayThemeService.getPublicStatus(at("2026-12-31T21:00:00Z"));
+            expect(before.celebration.phase).toBe("countdown");
+            expect(exactly.celebration.phase).toBe("celebration");
+        });
+
+        it("the celebration switch turns the celebration off but keeps the theme", async () => {
+            settingsService.getAll.mockResolvedValue({
+                holiday_theme_enabled: "true", holiday_theme_mode: "auto", holiday_celebration_enabled: "false"
+            });
+            const status = await holidayThemeService.getPublicStatus(at("2027-01-02T08:00:00Z"));
+            expect(status).toEqual({ active: true, mode: "newyear" });
+        });
+
+        it("HOLIDAY_THEME_FORCE_OFF=true stops the celebration too", async () => {
+            process.env.HOLIDAY_THEME_FORCE_OFF = "true";
+            await expect(holidayThemeService.getPublicStatus(at("2027-01-02T08:00:00Z"))).resolves.toEqual({ active: false, mode: null });
+        });
+
+        it("the admin status explains the celebration state", async () => {
+            const status = await holidayThemeService.getStatus(at("2026-12-31T12:00:00Z"));
+            expect(status).toMatchObject({ celebrationEnabled: true, celebration: { phase: "countdown" } });
+        });
     });
 });

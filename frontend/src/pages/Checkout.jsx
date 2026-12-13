@@ -10,6 +10,7 @@ import FullScreenLoader from "../components/ui/FullScreenLoader";
 import { useToast } from "../context/ToastContext";
 import LocationPicker from "../components/LocationPicker";
 import PhoneInput from "../components/PhoneInput";
+import PaymentNumberPicker from "../components/payment/PaymentNumberPicker";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
 import Select from "../components/ui/Select";
@@ -133,6 +134,7 @@ export default function Checkout() {
     }, [items, total]);
     const navigate = useNavigate();
     const { t } = useLanguage();
+    const [payChoice, setPayChoice] = useState({});
     const toast = useToast();
     const [form, setForm] = useState(initialForm);
     // Phase 6 form-error pattern: per-field messages under each control and
@@ -434,6 +436,7 @@ export default function Checkout() {
         }
         if (!String(form.shipping_phone || "").trim()) problems.shipping_phone = t("checkout.error.phoneRequired");
         else if (phoneProblem(form.shipping_phone)) problems.shipping_phone = t("checkout.phoneInvalid");
+        if (form.payment_method === "mobile_money" && payChoice.phone !== undefined && (!payChoice.phone || phoneProblem(payChoice.phone))) problems.shipping_phone = t("payNumber.invalid");
         if (!form.checkout_terms_accepted) problems.checkout_terms_accepted = t("checkout.error.termsRequired");
 
         showErrors(problems);
@@ -490,7 +493,7 @@ export default function Checkout() {
             const selectedCardMethod = cardPaymentMethods.find((method) => method.value === form.payment_method);
 
             if (form.payment_method === "mobile_money") {
-                await api.post(`/payments/${orderId}/initiate`);
+                await api.post(`/payments/${orderId}/initiate`, ...(Object.keys(payChoice).length ? [payChoice] : []));
 
             } else if (form.payment_method === "wallet") {
                 // Synchronous - no gateway round trip, so there's nothing
@@ -762,6 +765,8 @@ export default function Checkout() {
                         onChange={(shipping_phone) => { clearError("shipping_phone"); setForm({ ...form, shipping_phone }); }}
                     />
                 </div>
+
+                {form.payment_method === "mobile_money" && <PaymentNumberPicker value={payChoice} onChange={setPayChoice} />}
 
                 <LocationPicker
                     value={pin}

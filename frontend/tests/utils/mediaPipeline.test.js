@@ -5,7 +5,10 @@ vi.mock("../../src/utils/photoEdit", () => ({
     renderPhoto: vi.fn(async (file) => ({ name: "r.webp", type: "image/webp", size: 1000, from: file.name })),
     isEdited: vi.fn(() => false)
 }));
-vi.mock("../../src/utils/mediaUpload", () => ({ uploadMediaItem: vi.fn() }));
+vi.mock("../../src/utils/mediaUpload", () => ({
+    uploadMediaItem: vi.fn(),
+    uploadErrorKey: (err) => (err?.code === "blocked" ? "upload.err.blocked" : err?.code === "network" ? "upload.err.network" : null)
+}));
 
 import api from "../../src/api/client";
 import { renderPhoto } from "../../src/utils/photoEdit";
@@ -87,5 +90,25 @@ describe("saveOrder", () => {
     });
     it("refuses to save while something is not uploaded", async () => {
         await expect(saveOrder(5, [item("a")], "a", () => null)).rejects.toThrow();
+    });
+});
+
+describe("specific upload failure messages", () => {
+    it("shows the translated reason and keeps the other files of the batch", async () => {
+        const dispatch = vi.fn();
+        uploadMediaItem
+            .mockRejectedValueOnce(Object.assign(new Error("Network error"), { code: "network" }))
+            .mockResolvedValueOnce({ id: 7 });
+        const { failed, serverIds } = await uploadPending(5, [item("a"), item("b")], dispatch, t);
+        expect(failed).toBe(1);
+        expect(dispatch).toHaveBeenCalledWith({ type: "failed", clientId: "a", error: "upload.err.network" });
+        expect(serverIds.get("b")).toBe(7);
+    });
+
+    it("a failed file can be retried and uploaded on the next run", async () => {
+        uploadMediaItem.mockResolvedValue({ id: 9 });
+        const { failed, serverIds } = await uploadPending(5, [item("a", { status: "error", error: "upload.err.network" })], vi.fn(), t);
+        expect(failed).toBe(0);
+        expect(serverIds.get("a")).toBe(9);
     });
 });

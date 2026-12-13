@@ -9,6 +9,12 @@ html { background: #f7f8fb; color: #111827; }
     html { background: #070912; color: #f7f8fb; }
 }
 
+/* Explicit stored mode (set by /theme-boot.js) beats the OS preference. */
+html[data-theme-mode="dark"] { background: #070912; color: #f7f8fb; }
+html[data-theme-mode="light"] { background: #f7f8fb; color: #111827; }
+html[data-theme-mode="dark"] main[data-prerender] a { color: #9fc1f2; }
+html[data-theme-mode="light"] main[data-prerender] a { color: #1d4ed8; }
+
 main[data-prerender] {
     position: relative;
     box-sizing: border-box;

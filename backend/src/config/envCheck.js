@@ -100,7 +100,9 @@ const KNOWN_VARS = [
     // Startup-check controls (this file).
     "ALLOW_NON_LOCAL_DEV_DB", "STRICT_SECURITY_CHECKS", "ADMIN_SESSION_TTL", "PAYOUT_DUAL_APPROVAL_THRESHOLD",
     // Dedicated key for encrypting stored payer phone numbers (utils/phoneEncryption.js).
-    "PHONE_ENCRYPTION_KEY", "PHONE_ENCRYPTION_KEY_ID", "PHONE_ENCRYPTION_KEY_PREVIOUS"
+    "PHONE_ENCRYPTION_KEY", "PHONE_ENCRYPTION_KEY_ID", "PHONE_ENCRYPTION_KEY_PREVIOUS",
+    // Phase 0 (production hardening): short-lived caches and the Redis keep-alive ping.
+    "AUTH_STATUS_CACHE_TTL_MS", "REDIS_PING_INTERVAL_MS", "MEMORY_CACHE_IN_TESTS"
 ];
 
 // Vars whose complete absence should be called out explicitly, not just

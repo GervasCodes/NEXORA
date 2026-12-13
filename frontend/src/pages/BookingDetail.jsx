@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import api, { extractErrorMessage } from "../api/client";
+import PaymentNumberPicker from "../components/payment/PaymentNumberPicker";
 import { formatDate } from "../utils/format";
 import { useCurrency } from "../context/CurrencyContext";
 import { useAuth } from "../context/AuthContext";
@@ -9,7 +10,6 @@ import { useSocket } from "../context/SocketContext";
 import BookingStatusBadge from "../components/BookingStatusBadge";
 import BookingProgressTimeline from "../components/BookingProgressTimeline";
 import Button from "../components/ui/Button";
-import PhoneInput from "../components/PhoneInput";
 import Skeleton from "../components/Skeleton";
 import PageMeta from "../components/PageMeta";
 import { useAIAssistant } from "../context/AIAssistantContext";
@@ -43,7 +43,7 @@ export default function BookingDetail() {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
-    const [phone, setPhone] = useState("");
+    const [payChoice, setPayChoice] = useState({});
     const [showReschedule, setShowReschedule] = useState(false);
 
     // "Improved customer booking journey":
@@ -241,14 +241,14 @@ export default function BookingDetail() {
     // PIN - it's not confirmation the payment went through. The actual
     // result arrives via the "payment:updated" socket listener above.
     const handlePayMobileMoney = async () => {
-        if (!phone.trim()) {
+        if (!payChoice.paymentNumberId && !payChoice.phone?.trim()) {
             setError(t("booking.payment.phoneRequired"));
             return;
         }
         setBusy(true);
         setError("");
         try {
-            const { data } = await api.post(`/payments/booking/${id}/initiate`, { phone: phone.trim() });
+            const { data } = await api.post(`/payments/booking/${id}/initiate`, payChoice);
             setMessage(data.message || t("booking.payment.checkPhone"));
         } catch (err) {
             setError(extractErrorMessage(err));
@@ -412,11 +412,7 @@ export default function BookingDetail() {
                     <p className="text-xs text-ash mb-3">{t("booking.payment.escrowNote")}</p>
 
                     <div className="flex flex-col gap-2 mb-3">
-                        <PhoneInput
-                            value={phone}
-                            onChange={setPhone}
-                            placeholder={t("booking.payment.phonePlaceholder")}
-                        />
+                        <PaymentNumberPicker value={payChoice} onChange={setPayChoice} required />
                         <Button onClick={handlePayMobileMoney} disabled={busy}>
                             {busy ? t("booking.payment.processing") : t("booking.payment.payMobileMoney")}
                         </Button>

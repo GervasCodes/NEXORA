@@ -3,7 +3,7 @@
 // request/response shape (systemInstruction + contents[], not
 // OpenAI-style messages[]), so unlike groq/openrouter this cannot reuse
 // openai.provider.js's body - it's translated below instead.
-const MODEL = process.env.AI_MODEL || "gemini-2.0-flash";
+const MODEL = process.env.GEMINI_MODEL || process.env.AI_MODEL || "gemini-3.5-flash";
 const TIMEOUT_MS = 8000;
 
 exports.name = "gemini";

@@ -17,6 +17,10 @@ const {
 // Public
 router.get("/", categoryController.listPublic);
 
+// Public - everything the home page's top sections need in one request
+// (departments, trust strip, Services tile, hero slides). Phase 0.
+router.get("/home", categoryController.getHomeBootstrap);
+
 // Public - homepage department cards (cover, live product count, trending preview)
 router.get("/departments", categoryController.listDepartments);
 

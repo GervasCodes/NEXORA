@@ -77,6 +77,11 @@ exports.updateSettingsValidation = [
         .isBoolean()
         .withMessage("Holiday theme on/off must be true or false"),
 
+    body("holiday_celebration_enabled")
+        .optional()
+        .isBoolean()
+        .withMessage("New Year celebration on/off must be true or false"),
+
     body("holiday_theme_mode")
         .optional()
         .isIn(["auto", "christmas", "newyear"])

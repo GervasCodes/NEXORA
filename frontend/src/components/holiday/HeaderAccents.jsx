@@ -9,6 +9,8 @@ import { useHoliday } from "../../context/HolidayContext";
 
 const GREETING_MS = 8000;
 const BULB_COUNT = 22;
+// Light version (Data Saver / reduced motion): fewer elements, no animation.
+const LITE_BULB_COUNT = 12;
 const BULB_COLORS = ["--color-coral", "--color-mango", "--color-teal", "--color-azure-light"];
 const GOLD = "#E9B824";
 
@@ -21,6 +23,7 @@ const STYLES = `
     10%, 85% { opacity: 1; transform: translateY(0); }
     100% { opacity: 0; transform: translateY(-2px); }
 }
+.nx-holi-lite .nx-holi-bulb, .nx-holi-lite .nx-holi-glint, .nx-holi-lite.nx-holi-glint { animation: none; opacity: .9; }
 .nx-holi-bulb { animation: nx-holi-twinkle 2.4s ease-in-out infinite; }
 .nx-holi-glint { animation: nx-holi-glint 2.8s ease-in-out infinite; }
 .nx-holi-greet { animation: nx-holi-greet ${GREETING_MS}ms ease-out forwards; }
@@ -66,7 +69,7 @@ function Glint({ index }) {
 
 // Shows once per page load, then removes itself. Decorative, so hidden from
 // screen readers; it is not information anyone needs.
-function Greeting({ mode, year }) {
+function Greeting({ mode, year, lite }) {
     const { t } = useLanguage();
     const [show, setShow] = useState(true);
 
@@ -80,7 +83,7 @@ function Greeting({ mode, year }) {
     return (
         <div className="absolute inset-x-0 top-full mt-5 flex justify-center px-4" aria-hidden="true">
             <span
-                className="nx-holi-greet glass-dark block max-w-full truncate whitespace-nowrap rounded-lg px-3 py-1.5 font-display italic text-sm shadow-lg"
+                className={`${lite ? "" : "nx-holi-greet "}glass-dark block max-w-full truncate whitespace-nowrap rounded-lg px-3 py-1.5 font-display italic text-sm shadow-lg`}
                 style={{ color: mode === "newyear" ? "#F4C430" : undefined }}
             >
                 {text}
@@ -89,29 +92,34 @@ function Greeting({ mode, year }) {
     );
 }
 
-export function HeaderLights({ mode }) {
+export function HeaderLights({ mode, lite = false }) {
     const { year } = useHoliday();
     return (
         <>
             <style>{STYLES}</style>
-            <div className="pointer-events-none absolute inset-x-0 top-full" aria-hidden="true" data-holiday-lights={mode}>
+            <div
+                className={`pointer-events-none absolute inset-x-0 top-full${lite ? " nx-holi-lite" : ""}`}
+                aria-hidden="true"
+                data-holiday-lights={mode}
+                data-holiday-lite={lite ? "true" : undefined}
+            >
                 <div className="h-px bg-frost/20" />
                 <div className="flex justify-between px-3 sm:px-5">
-                    {Array.from({ length: BULB_COUNT }, (_, i) => (mode === "newyear" ? <Glint key={i} index={i} /> : <Bulb key={i} index={i} />))}
+                    {Array.from({ length: lite ? LITE_BULB_COUNT : BULB_COUNT }, (_, i) => (mode === "newyear" ? <Glint key={i} index={i} /> : <Bulb key={i} index={i} />))}
                 </div>
             </div>
-            <Greeting mode={mode} year={year} />
+            <Greeting mode={mode} year={year} lite={lite} />
         </>
     );
 }
 
 // Santa hat or gold glint on the logo mark. The parent wrapper is `relative`.
-export function LogoAccent({ mode }) {
+export function LogoAccent({ mode, lite = false }) {
     if (mode === "newyear") {
         return (
             <>
                 <style>{STYLES}</style>
-                <span className="nx-holi-glint pointer-events-none absolute -top-1.5 -right-2 block" aria-hidden="true">
+                <span className={`${lite ? "nx-holi-lite " : ""}nx-holi-glint pointer-events-none absolute -top-1.5 -right-2 block`} aria-hidden="true">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill={GOLD}>
                         <path d="M12 0 14.6 9.4 24 12 14.6 14.6 12 24 9.4 14.6 0 12 9.4 9.4Z" />
                     </svg>

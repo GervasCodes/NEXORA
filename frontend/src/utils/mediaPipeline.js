@@ -5,7 +5,7 @@
 import api from "../api/client";
 import { renderPhoto, isEdited } from "./photoEdit";
 import { checkMediaFile } from "./mediaLimits";
-import { uploadMediaItem } from "./mediaUpload";
+import { uploadMediaItem, uploadErrorKey } from "./mediaUpload";
 
 const CONCURRENCY = 2;
 
@@ -40,7 +40,8 @@ async function processItem(productId, item, dispatch, t) {
         dispatch({ type: "uploaded", clientId: item.clientId, serverId: media.id });
         return media.id;
     } catch (err) {
-        const message = err?.response?.data?.message || err?.message || t("wizard.uploadFailed");
+        const key = uploadErrorKey(err);
+        const message = key ? t(key) : (err?.response?.data?.message || err?.message || t("wizard.uploadFailed"));
         dispatch({ type: "failed", clientId: item.clientId, error: message });
         return null;
     }

@@ -64,7 +64,18 @@ exports.validateFileContent = (allowedCategories, { allowPlainText = false, pdfO
             });
         }
 
+        // Browser voice recorders (MediaRecorder) produce audio inside the same
+        // WebM / MP4 containers used for video, so by signature alone they look
+        // like video. Accept them where audio is allowed and the client
+        // declared audio/*; the bytes are still a real WebM/MP4 container.
+        const audioInVideoContainer =
+            detected?.category === "video" &&
+            ["webm", "mp4"].includes(detected.ext) &&
+            allowedCategories.includes("audio") &&
+            String(file.mimetype || "").startsWith("audio/");
+
         const typeOk =
+            audioInVideoContainer ||
             (detected && allowedCategories.includes(detected.category)) ||
             (!detected && allowPlainText && file.mimetype === "text/plain" && looksLikePlainText(buffer));
 

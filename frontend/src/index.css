@@ -29,6 +29,9 @@
        near-white value in both themes. See ComingSoon.jsx/README for
        the audit that found this.  */
     --color-frost: 247 248 251;
+    /* Gradient behind my chat bubbles (Phase 6: was hard-coded in MessageBubble). */
+    --color-bubble-from: 124 58 237;
+    --color-bubble-to: 29 78 216;
 }
 
 .dark {

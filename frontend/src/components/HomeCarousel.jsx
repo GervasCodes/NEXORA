@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/client";
+import { getHomeSection } from "../utils/homeBootstrap";
 import { useCurrency } from "../context/CurrencyContext";
 import { useDataSaver } from "../context/DataSaverContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -69,8 +70,8 @@ export default function HomeCarousel() {
     const dragStartX = useRef(null);
 
     useEffect(() => {
-        api.get("/categories/home-highlights")
-            .then(({ data }) => setSlides(data.data?.length ? data.data : FALLBACK_SLIDES))
+        getHomeSection("highlights", () => api.get("/categories/home-highlights").then(({ data }) => data.data))
+            .then((value) => setSlides(value?.length ? value : FALLBACK_SLIDES))
             .catch(() => setSlides(FALLBACK_SLIDES));
     }, []);
 

@@ -131,6 +131,13 @@ const classify = (buffer) => {
     if (matchesBytes(buffer, 0, [0x4f, 0x67, 0x67, 0x53])) {
         return { category: "audio", ext: "ogg" };
     }
+    // AAC in an ADTS stream (some Android recorders) and AMR voice notes.
+    if (matchesBytes(buffer, 0, [0xff, 0xf1]) || matchesBytes(buffer, 0, [0xff, 0xf9])) {
+        return { category: "audio", ext: "aac" };
+    }
+    if (matchesBytes(buffer, 0, [0x23, 0x21, 0x41, 0x4d, 0x52])) {
+        return { category: "audio", ext: "amr" };
+    }
 
     // --- Documents ----------------------------------------------------------
     if (matchesBytes(buffer, 0, [0x25, 0x50, 0x44, 0x46])) {

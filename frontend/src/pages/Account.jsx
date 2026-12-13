@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api, { extractErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import ThemePicker from "../components/ThemePicker";
 import { useLanguage, LANGUAGES } from "../context/LanguageContext";
 import { useCurrency, CURRENCIES } from "../context/CurrencyContext";
 import { useDataSaver } from "../context/DataSaverContext";
@@ -15,10 +16,11 @@ import AddressBook from "../components/AddressBook";
 import ImageLightbox from "../components/chat/ImageLightbox";
 import ImageCropper from "../components/ImageCropper";
 import UsernameField from "../components/UsernameField";
+import LegalLinks from "../components/LegalLinks";
 
 export default function Account() {
     const { user, updateUser, logout } = useAuth();
-    const { theme, setTheme, syncFromProfile: syncTheme } = useTheme();
+    const { syncFromProfile: syncTheme } = useTheme();
     const { language, setLanguage, syncFromProfile: syncLanguage, t } = useLanguage();
     const { currency, setCurrency, syncFromProfile: syncCurrency } = useCurrency();
     const { enabled: dataSaverEnabled, setEnabled: setDataSaverEnabled, syncFromProfile: syncDataSaver } = useDataSaver();
@@ -170,11 +172,6 @@ export default function Account() {
     const handleLanguageChange = (code) => {
         setLanguage(code);
         persistSettings({ language: code });
-    };
-
-    const handleThemeChange = (value) => {
-        setTheme(value);
-        persistSettings({ theme: value });
     };
 
     const handleCurrencyChange = (code) => {
@@ -398,18 +395,8 @@ export default function Account() {
                     </div>
 
                     <div>
-                        <label className="block text-sm mb-1">{t("account.theme")}</label>
-                        <div className="flex gap-2">
-                            {["light", "dark", "system"].map((tOpt) => (
-                                <button key={tOpt} type="button"
-                                    onClick={() => handleThemeChange(tOpt)}
-                                    className={`flex-1 text-sm px-3 py-2 rounded-md border transition-colors capitalize ${
-                                        theme === tOpt ? "bg-ink text-paper border-ink" : "border-line hover:border-ink"
-                                    }`}>
-                                    {tOpt}
-                                </button>
-                            ))}
-                        </div>
+                        <p className="block text-sm mb-2 font-medium">{t("account.theme")}</p>
+                        <ThemePicker onModeChange={(value) => persistSettings({ theme: value })} />
                     </div>
 
                     <div>
@@ -618,6 +605,8 @@ export default function Account() {
                     </form>
                 )}
             </section>
+
+            <LegalLinks className="mt-8 pt-4 border-t border-line/60" />
         </div>
     );
 }

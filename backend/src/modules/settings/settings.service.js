@@ -113,6 +113,9 @@ const DEFAULTS = {
     holiday_theme_mode: "auto",
     holiday_theme_start_date: "",
     holiday_theme_end_date: "",
+    // Phase 2: second switch for the New Year countdown + full-screen
+    // celebration only (the theme itself stays on). On by default.
+    holiday_celebration_enabled: "true",
 
     // Wallets, escrow, COD & withdrawals (master prompt Phase 2) - see
     // wallet.service.js#requestWithdrawal / payment.service.js#initiateWalletTopUp
@@ -563,6 +566,9 @@ exports.updateSettings = async (data, { actorId = null } = {}) => {
     }
     if (data.holiday_theme_enabled !== undefined) {
         queue("holiday_theme_enabled", [true, "true", 1, "1"].includes(data.holiday_theme_enabled) ? "true" : "false");
+    }
+    if (data.holiday_celebration_enabled !== undefined) {
+        queue("holiday_celebration_enabled", [true, "true", 1, "1"].includes(data.holiday_celebration_enabled) ? "true" : "false");
     }
     if (data.holiday_theme_mode !== undefined) {
         queue("holiday_theme_mode", String(data.holiday_theme_mode));

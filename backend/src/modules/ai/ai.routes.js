@@ -26,6 +26,20 @@ const {
 
 // Public - personalizes automatically for a signed-in buyer, same shape
 // as GET /recommendations/for-me. Rate-limited per user/IP either way.
+const conversations = require("./conversation.service");
+const handle = (fn) => async (req, res) => {
+    try {
+        res.json({ success: true, data: (await fn(req)) || null });
+    } catch (error) {
+        res.status(400).json({ success: false, message: error.message });
+    }
+};
+router.get("/conversations", authMiddleware, handle((req) => conversations.list(req.user.id)));
+router.get("/conversations/:id", authMiddleware, handle((req) => conversations.get(req.user.id, req.params.id)));
+router.patch("/conversations/:id", authMiddleware, handle((req) => conversations.rename(req.user.id, req.params.id, req.body.title)));
+router.delete("/conversations/:id", authMiddleware, handle((req) => conversations.remove(req.user.id, req.params.id)));
+router.delete("/conversations", authMiddleware, handle((req) => conversations.removeAll(req.user.id)));
+
 router.post("/chat", aiLimiter, chatValidation, validationMiddleware, aiController.chat);
 
 router.post("/search/parse", aiLimiter, searchParseValidation, validationMiddleware, aiController.parseSearch);

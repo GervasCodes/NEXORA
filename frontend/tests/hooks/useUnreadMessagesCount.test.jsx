@@ -7,11 +7,18 @@ vi.mock("../../src/api/client", () => ({
     default: { get: (...args) => mockGet(...args) }
 }));
 
+// Phase 0: the hook now reads the signed-in user (poll key) and the socket
+// state (poll interval), and polls through utils/sharedPoller.js.
+vi.mock("../../src/context/AuthContext", () => ({ useAuth: () => ({ user: { id: 42 } }) }));
+vi.mock("../../src/context/SocketContext", () => ({ useSocket: () => ({ connected: false }) }));
+
+import { _resetSharedPollers } from "../../src/utils/sharedPoller";
 import { useUnreadMessagesCount } from "../../src/hooks/useUnreadMessagesCount";
 
 describe("useUnreadMessagesCount", () => {
     beforeEach(() => {
         mockGet.mockReset();
+        _resetSharedPollers();
     });
 
     it("stays at 0 and never calls the API when disabled", async () => {

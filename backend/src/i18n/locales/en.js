@@ -16,6 +16,12 @@ module.exports = {
     },
 
     errors: {
+        UPLOAD_TOO_LARGE: "That file is too large.",
+        UPLOAD_TOO_MANY: "Too many files in one upload.",
+        UPLOAD_BAD_FIELD: "The upload was not in the expected form. Please try again.",
+        UPLOAD_BAD_TYPE: "That file type is not supported here.",
+        DIRECT_UPLOAD_UNAVAILABLE: "Photo and video upload is temporarily unavailable. Please try again later.",
+        MALWARE: "The uploaded file failed a security scan and was rejected.",
         ACCOUNT_NOT_FOUND: "Account not found",
         INCORRECT_PASSWORD: "Incorrect password. Account was not deleted.",
         EMAIL_IN_USE: "That email is already in use by another account",

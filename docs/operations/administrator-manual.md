@@ -101,21 +101,35 @@ Settings apply without redeploying. Record every change (what, why, who) outside
 
 ### Turning the holiday theme on or off
 
-The theme is purely decorative (falling snow, header lights and a Santa hat for Christmas; gentle fireworks and gold sparkles for New Year). It never blocks clicks. Visitors who have Reduce Motion or Data Saver switched on never see it, and everyone else can switch it off with the small festive-decorations button in the header (their choice is remembered on their device).
+The theme is purely decorative (falling snow, header lights and a Santa hat for Christmas; gentle fireworks and gold sparkles for New Year). It never blocks clicks. Visitors who have Reduce Motion or Data Saver switched on do not get the animation: they see a light static version instead (the header lights or sparkles and the logo accent, no snow or fireworks, no canvas). Data Saver turns itself on automatically on 2G/3G and "save data" connections, which is common on mobile networks in Tanzania, so many visitors will see the light version. Everyone can switch the decorations off with the small festive-decorations button in the header (their choice is remembered on their device).
 
 **Settings** (saved in Platform settings, same audit trail as other settings; they apply within about a minute, with no redeploy):
 
 | Setting | Values | Effect |
 |---|---|---|
 | `holiday_theme_enabled` | `true` / `false` | The main on/off switch. Off means no decorations for anyone. |
-| `holiday_theme_mode` | `auto`, `christmas`, `newyear` | `auto` shows Christmas from 1 Dec to 30 Dec and New Year from 1 Jan to 10 Jan, and nothing the rest of the year. `christmas` or `newyear` forces that theme while the switch is on. |
+| `holiday_theme_mode` | `auto`, `christmas`, `newyear` | `auto` shows Christmas from 1 Dec to 30 Dec, New Year on 31 Dec (with the countdown) and from 1 Jan to 10 Jan, and nothing the rest of the year. `christmas` or `newyear` forces that theme while the switch is on. |
 | `holiday_theme_start_date`, `holiday_theme_end_date` | `YYYY-MM-DD`, or blank | Optional. The theme only shows between these dates (inclusive). A blank side is open-ended. |
+| `holiday_celebration_enabled` | `true` / `false` (default `true`) | Separate switch for the New Year countdown and celebration only (see below). The decorations themselves stay on. |
 
 "Today" is judged in Tanzania time (Africa/Dar_es_Salaam), so New Year starts at midnight in Dar es Salaam even though the server runs on UTC.
 
-**To turn it on:** set `holiday_theme_enabled` to `true`, choose a mode (leave `auto` unless you want to override the calendar), and save. **To turn it off:** set `holiday_theme_enabled` to `false` and save. Changes are made with `PUT /api/v1/admin/settings` as an admin; the current values are returned by `GET /api/v1/admin/settings`. Check the result by opening the storefront in a private window: `GET /api/v1/holiday-theme` returns `{ "active": true|false, "mode": ... }`.
+**To turn it on:** open Admin, Platform settings, find the **Holiday theme** card, switch it to Enabled, choose a mode (leave Automatic unless you want to override the calendar), and press **Save settings** at the bottom of the page. **To turn it off:** switch it to Disabled and save. (The same values can be sent with `PUT /api/v1/admin/settings`.)
 
-> **Note:** in this version of the code the Platform settings page does not yet show a Holiday theme card, so the switch is changed through the API above. Ask the developer to add the card if you want a button on the page.
+The card ends with a **Right now on the storefront** box. It says whether the theme is on today, which mode, and why, using the same rules the storefront uses. Typical reasons: the switch is off, today is before the start date or after the end date, automatic mode is outside 1-30 Dec and 1-10 Jan, or the server kill-switch `HOLIDAY_THEME_FORCE_OFF` is on (shown in red, because it beats everything on the page). The box reflects the last save or page load, so save before reading it.
+
+To see what visitors get, open `GET /api/v1/holiday-theme` in a browser: `{"active": false}` means a server-side reason (the card tells you which); `{"active": true, "mode": "christmas"}` means the server is fine, and a visitor who sees nothing has dismissed it with the header button.
+
+### New Year celebration (31 December to 10 January)
+
+On **31 December** a small countdown banner to midnight appears at the bottom of the screen. At **00:00 on 1 January, Tanzania time (Africa/Dar_es_Salaam)**, visitors who have the app open get a **60-second full-screen celebration**: fireworks, "Happy New Year 2027" (Kiswahili: "Heri ya Mwaka Mpya 2027"), and a short message from NEXORA that changes every 12 seconds. A visible **Skip** button (and the Esc key) closes it at any time. Everyone else sees it once, on their first app visit between 1 and 10 January. It plays **once per device per year** and never makes sound.
+
+- Visitors with Reduce Motion or Data Saver never get the full-screen show: they see a static "Happy New Year" banner (and the countdown text on 31 December) that they can close.
+- A visitor who switched the festive decorations off sees nothing. The celebration also waits while the visitor is on the checkout page.
+- It runs only while the holiday theme is on in **New Year** mode (automatic mode does this on 31 Dec to 10 Jan). `HOLIDAY_THEME_FORCE_OFF=true`, the theme switch, or the date window all stop it. The **New Year celebration** switch in the Holiday theme card stops only the celebration.
+- **Preview before the date:** press **Preview the celebration** in the Holiday theme card. It plays in your browser only, ignores the date and the once-per-year memory, and does not affect anyone else. (With Reduce Motion on your device you will see the static greeting.)
+- To go back to showing nothing on 31 December, a developer sets `NEW_YEAR_EVE_COUNTDOWN = false` in `backend/src/utils/holidayTheme.js`.
+- Midnight is decided by the server's clock and the Tanzania time zone, not the visitor's phone clock. `GET /api/v1/holiday-theme` carries a `celebration` block during this window (phase, year, the instant of midnight, server time).
 
 **Environment settings** (server `.env`, need a restart; ask the developer):
 

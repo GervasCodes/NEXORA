@@ -81,4 +81,10 @@ describe("holiday theme settings", () => {
     it("rejects dates that don't exist", async () => {
         await expect(settingsService.updateSettings({ holiday_theme_start_date: "2027-02-30" }, { actorId: 1 })).rejects.toThrow(/real dates/);
     });
+
+    it("has the New Year celebration switch on by default and saves it", async () => {
+        expect((await settingsService.getAll()).holiday_celebration_enabled).toBe("true");
+        await settingsService.updateSettings({ holiday_celebration_enabled: false }, { actorId: 9 });
+        expect(repository.upsert).toHaveBeenCalledWith("holiday_celebration_enabled", "false");
+    });
 });

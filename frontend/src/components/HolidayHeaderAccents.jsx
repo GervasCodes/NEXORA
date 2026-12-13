@@ -10,11 +10,11 @@ const Logo = lazy(() => import("./holiday/HeaderAccents").then((m) => ({ default
 // Lights (Christmas) or gold sparkles (New Year) along the header's lower edge,
 // plus a short greeting. Must be rendered inside the sticky <header>.
 export function HolidayHeaderLights() {
-    const { visible, mode } = useHoliday();
-    if (!visible) return null;
+    const { visible, lite, mode } = useHoliday();
+    if (!visible && !lite) return null;
     return (
         <Suspense fallback={null}>
-            <Lights mode={mode} />
+            <Lights mode={mode} lite={lite} />
         </Suspense>
     );
 }
@@ -22,11 +22,11 @@ export function HolidayHeaderLights() {
 // Santa hat (Christmas) or a gold sparkle (New Year) on the logo mark. Must be
 // rendered inside a `relative` wrapper around the logo image.
 export function HolidayLogoAccent() {
-    const { visible, mode } = useHoliday();
-    if (!visible) return null;
+    const { visible, lite, mode } = useHoliday();
+    if (!visible && !lite) return null;
     return (
         <Suspense fallback={null}>
-            <Logo mode={mode} />
+            <Logo mode={mode} lite={lite} />
         </Suspense>
     );
 }

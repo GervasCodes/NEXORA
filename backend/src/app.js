@@ -406,6 +406,7 @@ app.use("/api/v1/stores", storeRoutes);
 app.use("/api/v1/cart", cartRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/payments", paymentRoutes);
+app.use("/api/v1/payment-numbers", require("./modules/paymentNumber/paymentNumber.routes"));
 app.use("/api/v1/delivery", deliveryRoutes);
 // Delivery business-management (roster, fleet overview, independent jobs).
 // Gated inside the router: approved delivery_agent who owns a business.

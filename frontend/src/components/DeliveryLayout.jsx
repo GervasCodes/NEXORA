@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import AccountReviewNotice from "./AccountReviewNotice";
 import PageTransition from "./PageTransition";
 import { HomeIcon } from "./NavIcons";
+import LegalLinks from "./LegalLinks";
 
 const tabs = [
     { to: "/delivery", label: "Available", end: true },
@@ -101,6 +102,8 @@ function ApprovedDeliveryLayout() {
             <PageTransition granular>
                 <Outlet context={{ pool }} />
             </PageTransition>
+
+            <LegalLinks className="mt-10 pt-4 border-t border-line/60" />
         </div>
     );
 }

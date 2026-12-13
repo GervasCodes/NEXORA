@@ -26,6 +26,16 @@ const REDIS_DISABLED = process.env.REDIS_DISABLED === "true";
 
 let client = null;
 let hasLoggedUnavailable = false;
+let reconnectCount = 0;
+
+// Capped exponential backoff with jitter, never gives up (see buildClient).
+const retryDelay = (attempt) => {
+    const base = Math.min(200 * 2 ** Math.min(attempt, 8), 15000);
+    return base + Math.floor(Math.random() * 250);
+};
+exports.retryDelay = retryDelay;
+
+const PING_INTERVAL_MS = parseInt(process.env.REDIS_PING_INTERVAL_MS, 10) || 30000;
 
 // Lazily built once per process, not per call - ioredis manages its own
 // reconnection internally, so callers just need a stable reference.
@@ -57,8 +67,21 @@ const buildClient = (overrides = {}) => {
         // with its own tuning, since a job queue's correctness
         // requirements are different from a best-effort cache's.
         maxRetriesPerRequest: 1,
-        retryStrategy: (attempt) => (attempt > 5 ? null : Math.min(attempt * 200, 2000)),
+        // Phase 0: this used to return null after 5 attempts, which stops
+        // reconnecting FOR GOOD - after one longer Redis blip (a deploy, a
+        // provider restart) the cache stayed off until the next process
+        // restart. Keep trying forever with a capped, jittered delay instead;
+        // callers already fall back to the database while it is down.
+        retryStrategy: retryDelay,
+        // Hosts and proxies silently drop idle TCP connections (the log showed
+        // "redis connected" about every 5 minutes). TCP keep-alive plus a
+        // periodic PING (below) keeps the connection warm and notices a dead
+        // one early instead of failing the next real command.
+        keepAlive: 30000,
         lazyConnect: true,
+        // Commands issued while the socket is reconnecting fail fast instead of
+        // queueing (best-effort cache). The ping below and the `ready` guard in
+        // utils/cache.js keep this from surfacing as user-visible errors.
         enableOfflineQueue: false,
         ...overrides
     });
@@ -79,9 +102,31 @@ const buildClient = (overrides = {}) => {
         }
     });
 
+    // Only the shared cache client pings (built with no overrides): a dedicated
+    // client (BullMQ) manages its own connection and gets no extra traffic.
+    let pingTimer = null;
+    const startPing = () => {
+        if (pingTimer || Object.keys(overrides).length > 0) return;
+        pingTimer = setInterval(() => {
+            if (instance.status === "ready") instance.ping().catch(() => {});
+        }, PING_INTERVAL_MS);
+        pingTimer.unref?.();
+    };
+
+    let hasBeenReady = false;
     instance.on("ready", () => {
         hasLoggedUnavailable = false;
-        logger.info("redis connected");
+        // Count reconnects (not the first connect) so docs/operations can give
+        // a healthy number; shown by redisStats() and the health endpoint.
+        if (hasBeenReady) reconnectCount += 1;
+        hasBeenReady = true;
+        logger.info({ reconnects: reconnectCount }, "redis connected");
+        startPing();
+    });
+
+    instance.on("end", () => {
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = null;
     });
 
     // lazyConnect defers the actual TCP/TLS handshake until first use, so
@@ -108,6 +153,10 @@ exports.getClient = () => {
 };
 
 exports.isConfigured = () => Boolean(REDIS_URL) && !REDIS_DISABLED;
+
+// For docs/operations: how many times the cache client had to reconnect since
+// this process started. A handful per day is normal; many per hour is not.
+exports.reconnectCount = () => reconnectCount;
 
 // A second, independent connection for callers that can't share the
 // cache client's tuning (see the maxRetriesPerRequest/enableOfflineQueue

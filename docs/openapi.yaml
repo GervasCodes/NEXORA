@@ -6029,6 +6029,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
       security: []
+  /categories/home:
+    get:
+      tags:
+        - category
+      summary: Get home page bootstrap bundle
+      description: 'Public. One call for the home page top sections: departments, trustStats, servicesTile, highlights and serviceCount. A section that failed server-side is null (the page re-requests only that section). Cached about 30 s server-side and 15 s in the browser (Cache-Control).'
+      operationId: category_getHomeBootstrap
+      x-contract-documented: false
+      x-guards: []
+      security: []
+      responses:
+        '200':
+          description: Success. Response contract not documented yet.
   /categories/home-highlights:
     get:
       tags:
@@ -8311,12 +8324,7 @@ paths:
       tags:
         - holidayTheme
       summary: Whether the Christmas / New Year storefront theme is on (public)
-      description: >-
-        No login needed. Returns whether the holiday theme is active right now and, if so, which one
-        (christmas or newyear). The result follows the admin setting (Platform settings, holiday_theme_*)
-        and the HOLIDAY_THEME_FORCE_OFF kill-switch, and uses the platform time zone to decide what today is.
-        The response may be cached for up to 60 seconds. If the status cannot be read the endpoint answers
-        503 and clients should treat the theme as off.
+      description: No login needed. Returns whether the holiday theme is active right now and, if so, which one (christmas or newyear). The result follows the admin setting (Platform settings, holiday_theme_*) and the HOLIDAY_THEME_FORCE_OFF kill-switch, and uses the platform time zone to decide what today is. The response may be cached for up to 60 seconds. If the status cannot be read the endpoint answers 503 and clients should treat the theme as off.
       operationId: holidayTheme_getPublic
       responses:
         '200':

@@ -1,4 +1,5 @@
 const db = require("../../config/db");
+const accountStatusCache = require("../auth/accountStatusCache");
 
 exports.findById = async (userId) => {
     const [rows] = await db.query(
@@ -184,6 +185,7 @@ exports.updatePassword = async (userId, hashedPassword) => {
         "UPDATE users SET password = ?, token_version = token_version + 1 WHERE id = ?",
         [hashedPassword, userId]
     );
+    accountStatusCache.invalidate(userId);
 };
 
 // --- Account deletion (soft delete) ---
@@ -224,4 +226,7 @@ exports.softDeleteUser = async (userId, hashedRandomPassword, executor = db) => 
         WHERE id = ?`,
         [hashedRandomPassword, userId]
     );
+    // May run inside a transaction that has not committed yet; the 5 s TTL in
+    // accountStatusCache bounds any stale read in that window.
+    accountStatusCache.invalidate(userId);
 };

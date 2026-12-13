@@ -7,7 +7,9 @@ const holidayThemeService = require("./holidayTheme.service");
 exports.getPublic = async (req, res) => {
     try {
         const data = await holidayThemeService.getPublicStatus();
-        res.set("Cache-Control", "public, max-age=60");
+        // Short cache while the celebration clock is in play, so the
+        // serverTime a visitor receives is at most a few seconds old.
+        res.set("Cache-Control", data.celebration ? "public, max-age=5" : "public, max-age=60");
         return res.json({ success: true, data });
     } catch (error) {
         // Decorative feature: the storefront treats any failure as "off".

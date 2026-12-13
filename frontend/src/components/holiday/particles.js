@@ -117,3 +117,158 @@ export const createSparkles = (width, height, rnd = Math.random) =>
         phase: rnd() * Math.PI * 2,
         speed: rand(0.6, 1.4, rnd)
     }));
+
+// ---------------------------------------------------------------------------
+// Phase 2: fireworks. Rockets climb, burst into sparks, and the sparks fall
+// with a short trail (each spark remembers its previous position, so a trail
+// is one line segment, not a history array). Pure maths, no DOM.
+//
+// Budgets:
+//   - `ambient`  the gentle show behind the New Year theme (HolidayLayer)
+//   - `show`     the full-screen celebration overlay
+// Both are scaled down on phones and on low-end devices, and again at
+// run time when the frame rate drops (see nextQualityScale).
+// ---------------------------------------------------------------------------
+
+export const FIREWORK_BUDGET = { ambient: 110, show: 320 };
+export const MAX_ROCKETS = { ambient: 2, show: 6 };
+export const FIREWORK_COLORS = ["#E9B824", "#F4C430", "#F59E0B", "#EF6F5E", "#4F8DF7", "#2DB5A0", "#C77DFF"];
+// The overlay sits on a dark backdrop, so white and pale tones read well there.
+export const SHOW_EXTRA_COLORS = ["#FFFFFF", "#FFE9A8", "#9AD8FF"];
+export const FIREWORK_STYLES = ["peony", "ring", "willow"];
+const LOW_END_FACTOR = 0.5;
+const SMALL_SCREEN_FACTOR = 0.6;
+const MIN_BUDGET = 24;
+
+// Hardware hints, only used to pick a smaller starting budget. Missing
+// values (Safari, Firefox) count as "not low end".
+export const isLowEndDevice = (nav = typeof navigator !== "undefined" ? navigator : {}) => {
+    const cores = Number(nav.hardwareConcurrency);
+    const memory = Number(nav.deviceMemory);
+    return (Number.isFinite(cores) && cores > 0 && cores <= 4) || (Number.isFinite(memory) && memory > 0 && memory <= 2);
+};
+
+// Maximum number of live sparks.
+export const fireworkBudget = ({ intensity = "ambient", width = 1280, lowEnd = false, scale = 1 } = {}) => {
+    const base = FIREWORK_BUDGET[intensity] ?? FIREWORK_BUDGET.ambient;
+    const size = width < SMALL_SCREEN_PX ? SMALL_SCREEN_FACTOR : 1;
+    const device = lowEnd ? LOW_END_FACTOR : 1;
+    return Math.max(MIN_BUDGET, Math.round(base * size * device * clamp(scale, 0.3, 1)));
+};
+
+// Frame-rate governor: the loop feeds in a smoothed frame time (seconds) and
+// gets back the quality scale to use. Below ~38 fps the scale drops by 30%
+// (floor 0.3); it climbs back slowly once frames are comfortably fast.
+export const SLOW_FRAME_S = 0.026;
+export const FAST_FRAME_S = 0.019;
+export const nextQualityScale = (scale, avgFrameSeconds) => {
+    if (avgFrameSeconds > SLOW_FRAME_S) return Math.max(0.3, Math.round(scale * 0.7 * 100) / 100);
+    if (avgFrameSeconds < FAST_FRAME_S && scale < 1) return Math.min(1, Math.round((scale + 0.1) * 100) / 100);
+    return scale;
+};
+
+export const createFireworksState = (intensity = "ambient") => ({
+    intensity,
+    rockets: [],
+    sparks: [],
+    nextLaunchIn: intensity === "show" ? 0.15 : 0.8
+});
+
+const pickColor = (intensity, rnd) => {
+    const pool = intensity === "show" ? FIREWORK_COLORS.concat(SHOW_EXTRA_COLORS) : FIREWORK_COLORS;
+    return pool[Math.floor(rnd() * pool.length)];
+};
+
+export const createRocket = (width, height, intensity = "ambient", rnd = Math.random) => {
+    const targetY = rand(height * 0.14, height * (intensity === "show" ? 0.45 : 0.4), rnd);
+    const speed = rand(height * 0.55, height * 0.8, rnd);
+    return {
+        x: rand(width * 0.12, width * 0.88, rnd),
+        y: height + 4,
+        vx: rand(-14, 14, rnd),
+        vy: -speed,
+        fuse: (height - targetY) / speed,
+        life: 0,
+        color: pickColor(intensity, rnd),
+        style: FIREWORK_STYLES[Math.floor(rnd() * FIREWORK_STYLES.length)]
+    };
+};
+
+// Sparks for one explosion; never more than `room`.
+export const explodeRocket = (rocket, room, intensity = "ambient", rnd = Math.random) => {
+    const count = Math.min(Math.max(0, Math.floor(room)), Math.round(rand(34, 52, rnd)));
+    const sparks = [];
+    for (let i = 0; i < count; i += 1) {
+        const angle = (i / count) * Math.PI * 2 + rand(-0.08, 0.08, rnd);
+        let speed = rand(70, 170, rnd);
+        let ttl = rand(0.9, 1.5, rnd);
+        let gravity = 70;
+        if (rocket.style === "ring") speed = rand(125, 145, rnd);
+        if (rocket.style === "willow") {
+            speed = rand(45, 115, rnd);
+            ttl = rand(1.8, 2.6, rnd);
+            gravity = 120;
+        }
+        sparks.push({
+            x: rocket.x,
+            y: rocket.y,
+            px: rocket.x,
+            py: rocket.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0,
+            ttl,
+            gravity,
+            size: rand(1.2, 2.2, rnd),
+            color: rnd() < 0.75 ? rocket.color : pickColor(intensity, rnd)
+        });
+    }
+    return sparks;
+};
+
+// Advances everything by dt seconds (mutates `state`). `budget` caps live
+// sparks, so the total never exceeds it however long the loop runs.
+export const stepFireworks = (state, dt, { width, height, budget, rnd = Math.random }) => {
+    const { intensity } = state;
+
+    state.nextLaunchIn -= dt;
+    const roomForLaunch = state.sparks.length < budget * 0.6 && state.rockets.length < (MAX_ROCKETS[intensity] ?? 2);
+    if (state.nextLaunchIn <= 0) {
+        if (roomForLaunch) state.rockets.push(createRocket(width, height, intensity, rnd));
+        state.nextLaunchIn = intensity === "show" ? rand(0.35, 0.95, rnd) : rand(2.2, 4, rnd);
+    }
+
+    let keep = 0;
+    for (let i = 0; i < state.rockets.length; i += 1) {
+        const r = state.rockets[i];
+        r.life += dt;
+        r.x += r.vx * dt;
+        r.y += r.vy * dt;
+        if (r.life >= r.fuse) {
+            const room = budget - state.sparks.length;
+            if (room > 0) state.sparks.push(...explodeRocket(r, room, intensity, rnd));
+            continue;
+        }
+        state.rockets[keep] = r;
+        keep += 1;
+    }
+    state.rockets.length = keep;
+
+    const drag = 0.985 ** (dt * 60);
+    let write = 0;
+    for (let i = 0; i < state.sparks.length; i += 1) {
+        const s = state.sparks[i];
+        s.life += dt;
+        if (s.life >= s.ttl) continue;
+        s.px = s.x;
+        s.py = s.y;
+        s.vx *= drag;
+        s.vy = s.vy * drag + s.gravity * dt;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        state.sparks[write] = s;
+        write += 1;
+    }
+    state.sparks.length = write;
+    return state;
+};

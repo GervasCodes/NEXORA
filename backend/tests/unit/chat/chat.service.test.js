@@ -131,7 +131,7 @@ describe("chat.service.sendMessage", () => {
 
         const result = await chatService.sendMessage(1, 5, "  hello there  ");
 
-        expect(chatRepository.createMessage).toHaveBeenCalledWith(1, 5, "hello there", undefined);
+        expect(chatRepository.createMessage).toHaveBeenCalledWith(1, 5, "hello there", undefined, null);
         expect(chatRepository.touchConversation).toHaveBeenCalledWith(1);
         expect(socket.emitNewMessage).toHaveBeenCalledWith(1, expect.objectContaining({
             id: 500, conversation_id: 1, sender_id: 5, message: "hello there"
@@ -344,7 +344,8 @@ describe("chat.service.sendAttachment", () => {
                 type: "image",
                 name: "photo.png",
                 size: 2048
-            })
+            }),
+            null
         );
         expect(result).toEqual(expect.objectContaining({ id: 700, attachment_type: "image" }));
     });
@@ -359,7 +360,7 @@ describe("chat.service.sendAttachment", () => {
 
         expect(uploadToCloudinary).toHaveBeenCalledWith(file.buffer, "nexora/chat", "video");
         expect(chatRepository.createMessage).toHaveBeenCalledWith(
-            1, 5, "", expect.objectContaining({ type: "audio" })
+            1, 5, "", expect.objectContaining({ type: "audio" }), null
         );
     });
 
@@ -373,7 +374,7 @@ describe("chat.service.sendAttachment", () => {
 
         expect(uploadToCloudinary).toHaveBeenCalledWith(file.buffer, "nexora/chat", "raw");
         expect(chatRepository.createMessage).toHaveBeenCalledWith(
-            1, 5, "", expect.objectContaining({ type: "file" })
+            1, 5, "", expect.objectContaining({ type: "file" }), null
         );
     });
 });

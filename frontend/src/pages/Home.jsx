@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams, useNavigate } from "react-router-dom";
 import api from "../api/client";
+import { getHomeSection } from "../utils/homeBootstrap";
 import DepartmentCard from "../components/DepartmentCard";
 import ProductGrid from "../components/ProductGrid";
 import ProductFilters from "../components/ProductFilters";
@@ -32,9 +33,12 @@ function DepartmentDiscovery() {
     const [serviceCount, setServiceCount] = useState(null);
     const [servicesCover, setServicesCover] = useState(null);
 
+    // Phase 0: the four calls below share one /categories/home request
+    // (utils/homeBootstrap.js); each falls back to its own endpoint if the
+    // bundle did not include its part.
     useEffect(() => {
-        api.get("/categories/departments")
-            .then(({ data }) => setDepartments(data.data))
+        getHomeSection("departments", () => api.get("/categories/departments").then(({ data }) => data.data))
+            .then((value) => setDepartments(value))
             .catch(() => setError(true))
             .finally(() => setLoading(false));
     }, []);
@@ -43,8 +47,11 @@ function DepartmentDiscovery() {
     // same way each DepartmentCard shows its own productCount - fetched
     // separately since services aren't part of /categories/departments.
     useEffect(() => {
-        api.get("/service-categories/browse")
-            .then(({ data }) => setServiceCount(data.data.reduce((sum, c) => sum + (c.serviceCount || 0), 0)))
+        getHomeSection("serviceCount", () =>
+            api.get("/service-categories/browse")
+                .then(({ data }) => data.data.reduce((sum, c) => sum + (c.serviceCount || 0), 0))
+        )
+            .then((value) => setServiceCount(value))
             .catch(() => {});
     }, []);
 
@@ -53,8 +60,8 @@ function DepartmentDiscovery() {
     // when unset, same fallback pattern DepartmentCard.jsx uses. Round-3
     // phase 2.
     useEffect(() => {
-        api.get("/categories/services-tile")
-            .then(({ data }) => setServicesCover(data.data?.coverUrl || null))
+        getHomeSection("servicesTile", () => api.get("/categories/services-tile").then(({ data }) => data.data))
+            .then((value) => setServicesCover(value?.coverUrl || null))
             .catch(() => {});
     }, []);
 
@@ -137,8 +144,8 @@ export default function Home() {
     // rather than showing a placeholder number.
     const [trustStats, setTrustStats] = useState(null);
     useEffect(() => {
-        api.get("/categories/trust-stats")
-            .then(({ data }) => setTrustStats(data.data))
+        getHomeSection("trustStats", () => api.get("/categories/trust-stats").then(({ data }) => data.data))
+            .then((value) => setTrustStats(value))
             .catch(() => {});
     }, []);
     const search = searchParams.get("search") || "";

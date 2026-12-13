@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { extractErrorMessage } from "../api/client";
+import LegalLinks from "../components/LegalLinks";
 import PageMeta from "../components/PageMeta";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -383,6 +384,7 @@ export default function Messages() {
                     ))}
                 </ul>
             )}
+            <LegalLinks className="mt-10 pt-4 border-t border-line/60" />
         </div>
     );
 }

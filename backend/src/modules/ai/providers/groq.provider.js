@@ -2,7 +2,7 @@
 // Groq exposes an OpenAI-compatible chat/completions endpoint, so the
 // request/response shapes below mirror openai.provider.js rather than
 // introducing a new format.
-const MODEL = process.env.AI_MODEL || "llama-3.3-70b-versatile";
+const MODEL = process.env.GROQ_MODEL || process.env.AI_MODEL || "openai/gpt-oss-120b";
 const API_URL = "https://api.groq.com/openai/v1/chat/completions";
 const TIMEOUT_MS = 8000;
 

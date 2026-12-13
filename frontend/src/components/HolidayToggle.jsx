@@ -4,9 +4,9 @@ import { useLanguage } from "../context/LanguageContext";
 // Phase 4: lets a visitor turn the festive decorations off (and back on). The
 // choice is remembered in localStorage by HolidayContext.
 //
-// Renders nothing unless there is something to switch: the theme must be live
-// on the server and the device must allow motion (reduced motion and data
-// saver already turn it off, so a switch would do nothing).
+// Renders nothing unless the theme is live on the server. Under Data Saver or
+// reduced motion the visitor gets the LIGHT static version (see
+// HolidayContext), and the tooltip says why it is the light version.
 //
 // Desktop (default): a plain icon button identical to ThemeToggle / the Home
 // icon button. variant="row": a normal list row for the mobile drawer.
@@ -36,13 +36,17 @@ function FestiveIcon({ mode, on, className }) {
 }
 
 export default function HolidayToggle({ variant = "nav", className = "" }) {
-    const { active, mode, visible, suppressed, toggle } = useHoliday();
+    const { active, mode, visible, lite, suppressedBy, toggle } = useHoliday();
     const { t } = useLanguage();
 
-    if (!active || suppressed) return null;
+    if (!active) return null;
 
-    const state = t(visible ? "holiday.toggle.stateOn" : "holiday.toggle.stateOff");
-    const label = t(visible ? "holiday.toggle.turnOff" : "holiday.toggle.turnOn");
+    const shown = Boolean(visible || lite);
+    // Light version: the tooltip carries the reason instead of a bare "on".
+    const state = lite && suppressedBy
+        ? t(`holiday.toggle.lite.${suppressedBy}`)
+        : t(shown ? "holiday.toggle.stateOn" : "holiday.toggle.stateOff");
+    const label = t(shown ? "holiday.toggle.turnOff" : "holiday.toggle.turnOn");
 
     if (variant === "row") {
         return (
@@ -52,7 +56,7 @@ export default function HolidayToggle({ variant = "nav", className = "" }) {
                 aria-label={label}
                 className={`w-full py-3 flex items-center gap-3 text-left text-sm font-medium whitespace-nowrap transition-colors duration-150 hover:text-teal focus-ring ${className}`}
             >
-                <FestiveIcon mode={mode} on={visible} className="w-[18px] h-[18px] shrink-0" />
+                <FestiveIcon mode={mode} on={shown} className="w-[18px] h-[18px] shrink-0" />
                 <span className="flex-1">{state}</span>
             </button>
         );
@@ -65,7 +69,7 @@ export default function HolidayToggle({ variant = "nav", className = "" }) {
             aria-label={label}
             className={`group relative flex items-center justify-center w-10 h-10 rounded-lg text-frost/75 hover:text-azure-light hover:bg-frost/10 transition-all duration-150 ease-out focus-ring ${className}`}
         >
-            <FestiveIcon mode={mode} on={visible} className="w-5 h-5 transition-transform duration-150 ease-out group-hover:scale-110" />
+            <FestiveIcon mode={mode} on={shown} className="w-5 h-5 transition-transform duration-150 ease-out group-hover:scale-110" />
 
             <span
                 role="tooltip"

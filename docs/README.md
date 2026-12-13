@@ -69,6 +69,8 @@
 | `ESCROW_PAYMENT_FLOW.md` | Consistent with the schema (columns and ledger types checked); flow not executed end to end |
 | `ESCROW_LICENSING_REVIEW.md` | Raises the regulatory question; no legal conclusion |
 | `FRONTEND_CSP.md` | Documents the frontend CSP and the production domain |
+| `THEMES.md` | Light/dark modes and the named colour palettes: how they work, how to add one, contrast rules |
+| `QA_FINAL_CHECKLIST.md` | Final manual QA checklist (360 px, tablet, desktop; light/dark; English/Kiswahili) |
 | `MOBILE_STRATEGY.md`, `MULTICURRENCY_PAYOUTS.md`, `RECOMMENDATIONS.md` | Describe features that are implemented |
 | `SLA.md`, `ACTIVE_USERS_METRIC.md`, `SUBSCRIPTIONS.md` | Read; SLA targets are unmeasured in this tree |
 | `API.md`, `ARCHITECTURE_REVIEW.md`, `ESCROW_ANALYSIS.md`, `PAYMENT_PROVIDERS.md`, `REFUNDS.md`, `ROUTING.md`, `SCALABILITY_REPORT.md`, `SECURITY_REVIEW_CHECKLIST.md`, `SEO_PLAYBOOK.md`, `UPTIME_MONITORING.md`, `WEBHOOK_VALIDATION.md`, `DISPATCH_SELLER_PROXIMITY.md`, `EFD_COMPLIANCE_NOTE.md` | **Not reviewed in detail**; treat as unverified |

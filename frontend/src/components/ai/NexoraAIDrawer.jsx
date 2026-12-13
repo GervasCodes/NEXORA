@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useAIAssistant } from "../../context/AIAssistantContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { sendChatMessage, explainOrderStatus, explainProduct, explainBooking } from "../../api/ai";
+import SafeText from "./SafeText";
+import AIHistory from "./AIHistory";
+import { useAuth } from "../../context/AuthContext";
 import AssistantSparkleIcon from "./AssistantSparkleIcon";
+import useVoiceSearch, { voiceErrorKey } from "../../hooks/useVoiceSearch";
 
 // Typing dots animation for "thinking" state
 function TypingDots() {
@@ -30,7 +34,14 @@ export default function NexoraAIDrawer() {
     const assistant = useAIAssistant();
     const { t, language } = useLanguage();
     const [messages, setMessages] = useState([]);
+    const [conversationId, setConversationId] = useState(null);
+    const signedIn = Boolean(useAuth()?.user);
     const [input, setInput] = useState("");
+    const voice = useVoiceSearch({
+        language,
+        onInterim: (text) => setInput(text.slice(0, 1000)),
+        onResult: (text) => setInput(text.slice(0, 1000))
+    });
     const [sending, setSending] = useState(false);
     const bottomRef = useRef(null);
     const inputRef = useRef(null);
@@ -43,6 +54,7 @@ export default function NexoraAIDrawer() {
     useEffect(() => {
         if (!isOpen) return;
         setMessages([]);
+        setConversationId(null);
         const context = assistant.pendingContext;
 
         if (context?.type === "order") {
@@ -135,7 +147,8 @@ export default function NexoraAIDrawer() {
         setInput("");
         setSending(true);
         try {
-            const result = await sendChatMessage(text, { history, language });
+            const result = await sendChatMessage(text, { history, language, conversationId });
+            if (result.conversationId) setConversationId(result.conversationId);
             setMessages((prev) => [...prev, {
                 role: "assistant",
                 text: result.reply,
@@ -168,7 +181,7 @@ export default function NexoraAIDrawer() {
 
         setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, loadingMore: true } : m)));
         try {
-            const result = await sendChatMessage(message.sourceQuestion, { priorReply: message.text, language });
+            const result = await sendChatMessage(message.sourceQuestion, { priorReply: message.text, language, conversationId });
             setMessages((prev) => prev.map((m, i) => (i === index
                 ? {
                     ...m,
@@ -232,7 +245,9 @@ export default function NexoraAIDrawer() {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Nexora Assistant"
-                className="
+                className={window.location.pathname === "/assistant"
+                    ? "relative w-full max-w-3xl mx-auto h-[100dvh] bg-paper flex flex-col"
+                    : `
                     relative w-full sm:w-[400px] sm:mr-6 sm:mb-6
                     h-[80vh] sm:h-[600px]
                     rounded-t-2xl sm:rounded-2xl
@@ -240,7 +255,7 @@ export default function NexoraAIDrawer() {
                     shadow-2xl shadow-abyss/40
                     border border-line/60
                     bg-paper
-                "
+                `}
             >
                 {/* Header */}
                 <div className="flex items-center justify-between px-4 py-3 border-b border-line/60 shrink-0 bg-gradient-to-r from-azure/8 to-transparent">
@@ -265,8 +280,15 @@ export default function NexoraAIDrawer() {
                     </button>
                 </div>
 
+                {signedIn && (
+                    <AIHistory
+                        onNew={() => { setConversationId(null); setMessages([{ role: "assistant", text: t("assistant.welcome"), aiGenerated: false }]); }}
+                        onOpen={(id, saved) => { setConversationId(id); setMessages(saved.map((m) => ({ role: m.role, text: m.content, aiGenerated: m.role === "assistant" }))); }}
+                    />
+                )}
+
                 {/* Messages */}
-                <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+                <div aria-live="polite" className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
                     {messages.map((m, i) => (
                         <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                             {m.role === "assistant" && (
@@ -286,7 +308,13 @@ export default function NexoraAIDrawer() {
                                         }
                                     `}
                                 >
-                                    {m.text}
+                                    <SafeText text={m.text} />
+                                    {m.role === "assistant" && m.text && (
+                                        <button type="button" className="block underline text-xs mt-1 min-h-[32px]" onClick={() => navigator.clipboard?.writeText(m.text).catch(() => {})}>{t("aiHistory.copy")}</button>
+                                    )}
+                                    {m.role === "assistant" && m.sourceQuestion && i === messages.length - 1 && !sending && (
+                                        <button type="button" className="underline text-xs min-h-[32px]" onClick={() => submitText(m.sourceQuestion)}>{t("aiHistory.again")}</button>
+                                    )}
                                 </div>
                                 {m.role === "assistant" && m.truncated && (
                                     <button
@@ -352,10 +380,25 @@ export default function NexoraAIDrawer() {
                                 max-h-24 overflow-y-auto
                             "
                         />
+                        {voice.state === "error" && <p role="alert" className="text-coral text-xs mt-1">{t(voiceErrorKey(voice.errorCode))}</p>}
                         <p className="text-[11px] text-ash text-right mt-0.5 pr-1">
                             {input.length}/1000
                         </p>
                     </div>
+                    {voice.supported && (
+                        <button
+                            type="button"
+                            onClick={voice.toggle}
+                            aria-label={voice.listening ? t("voice.listening") : t("voice.start")}
+                            aria-pressed={voice.listening}
+                            className={`shrink-0 rounded-full p-2.5 transition-colors ${voice.listening ? "text-coral animate-pulse" : "text-ash hover:text-ink"}`}
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5" aria-hidden="true">
+                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z" />
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" />
+                            </svg>
+                        </button>
+                    )}
                     <button
                         type="submit"
                         disabled={sending || !input.trim()}

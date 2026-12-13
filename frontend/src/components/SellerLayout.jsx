@@ -11,6 +11,7 @@ import { HomeIcon, AccountIcon, SignOutIcon } from "./NavIcons";
 import { CheckIcon } from "./Icons";
 import { getVerificationTier } from "../utils/verificationTier";
 import useSellerAccess from "../hooks/useSellerAccess";
+import LegalLinks from "./LegalLinks";
 import { useLanguage } from "../context/LanguageContext";
 
 // Grouped rather than one flat list, so the mobile drawer reads as
@@ -508,6 +509,7 @@ export default function SellerLayout() {
                             Sign out
                         </button>
                     </div>
+                    <LegalLinks className="pt-3 mt-3 border-t border-line/60" />
                 </nav>
             </SideDrawer>
 
@@ -533,6 +535,7 @@ export default function SellerLayout() {
                                 Sign out
                             </button>
                         </div>
+                        <LegalLinks className="pt-3 mt-3 border-t border-line/60 px-1" />
                     </div>
                 </aside>
 

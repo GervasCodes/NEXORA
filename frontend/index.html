@@ -36,6 +36,8 @@
     <!-- Start-up styling and guard: external files (an inline script would be blocked by the CSP). They keep
          the pre-React shell looking intentional and explain a failed/slow start. See public/boot-guard.js. -->
     <link rel="stylesheet" href="/boot.css" />
+    <!-- Applies the stored light/dark mode and colour palette before first paint (no flash). External file: inline scripts are blocked by the CSP. -->
+    <script src="/theme-boot.js"></script>
     <script src="/boot-guard.js"></script>
     <title>NEXORA — Online Marketplace in Tanzania: Shop &amp; Book Services</title>
     <!--

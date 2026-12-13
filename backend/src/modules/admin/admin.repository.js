@@ -1,4 +1,5 @@
 const db = require("../../config/db");
+const accountStatusCache = require("../auth/accountStatusCache");
 const { buildProductSearchPlan } = require("../../utils/productSearch");
 
 // --- Users ---
@@ -73,6 +74,7 @@ exports.suspendUser = async (userId, reason, adminId) => {
         WHERE id = ?`,
         [reason, adminId, userId]
     );
+    accountStatusCache.invalidate(userId);
 };
 
 exports.unsuspendUser = async (userId) => {
@@ -82,6 +84,7 @@ exports.unsuspendUser = async (userId) => {
         WHERE id = ?`,
         [userId]
     );
+    accountStatusCache.invalidate(userId);
 };
 
 // --- Sellers ---
@@ -877,6 +880,7 @@ exports.updateAdminLevel = async (userId, adminLevel) => {
         "UPDATE users SET admin_level = ?, token_version = token_version + 1 WHERE id = ? AND role = 'admin'",
         [adminLevel, userId]
     );
+    accountStatusCache.invalidate(userId);
 };
 
 // Revokes admin access rather than hard-deleting the account, so audit
@@ -890,6 +894,7 @@ exports.revokeAdmin = async (userId) => {
         "UPDATE users SET role = 'buyer', admin_level = NULL, token_version = token_version + 1 WHERE id = ? AND role = 'admin'",
         [userId]
     );
+    accountStatusCache.invalidate(userId);
 };
 
 // --- Permanent Account Removal  ---

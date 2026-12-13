@@ -252,14 +252,15 @@ exports.touchConversation = async (conversationId) => {
 };
 
 // `attachment` is optional: { url, type, name, size } or null/undefined.
-exports.createMessage = async (conversationId, senderId, message, attachment) => {
+exports.createMessage = async (conversationId, senderId, message, attachment, replyToId) => {
     const [result] = await db.query(
-        `INSERT INTO messages (conversation_id, sender_id, message, attachment_url, attachment_type, attachment_name, attachment_size)
-        VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO messages (conversation_id, sender_id, message, reply_to_id, attachment_url, attachment_type, attachment_name, attachment_size)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             conversationId,
             senderId,
             message || "",
+            replyToId || null,
             attachment?.url || null,
             attachment?.type || null,
             attachment?.name || null,
@@ -275,12 +276,15 @@ exports.createMessage = async (conversationId, senderId, message, attachment) =>
 // still need for order/dispute history).
 exports.findMessages = async (conversationId, clearedAt) => {
     const [rows] = await db.query(
-        `SELECT id, sender_id, message, attachment_url, attachment_type, attachment_name, attachment_size,
-                is_read, delivered_at, read_at, is_deleted, created_at
-        FROM messages
-        WHERE conversation_id = ?
-        ${clearedAt ? "AND created_at > ?" : ""}
-        ORDER BY created_at ASC`,
+        `SELECT m.id, m.sender_id, m.message, m.reply_to_id, m.attachment_url, m.attachment_type, m.attachment_name,
+                m.attachment_size, m.is_read, m.delivered_at, m.read_at, m.is_deleted, m.created_at,
+                rm.sender_id AS reply_sender_id, rm.message AS reply_message,
+                rm.attachment_type AS reply_attachment_type, rm.is_deleted AS reply_is_deleted
+        FROM messages m
+        LEFT JOIN messages rm ON rm.id = m.reply_to_id AND rm.conversation_id = m.conversation_id
+        WHERE m.conversation_id = ?
+        ${clearedAt ? "AND m.created_at > ?" : ""}
+        ORDER BY m.created_at ASC`,
         clearedAt ? [conversationId, clearedAt] : [conversationId]
     );
     return rows;
@@ -449,4 +453,16 @@ exports.setDeletedAt = async (conversationId, deletedColumn) => {
         `UPDATE conversations SET ${deletedColumn} = NOW() WHERE id = ?`,
         [conversationId]
     );
+};
+
+
+// A message can only be replied to inside its own conversation. Returns the
+// row (id, sender_id, message, attachment_type, is_deleted) or null.
+exports.findReplyTarget = async (conversationId, messageId) => {
+    const [rows] = await db.query(
+        `SELECT id, sender_id, message, attachment_type, is_deleted
+        FROM messages WHERE id = ? AND conversation_id = ?`,
+        [messageId, conversationId]
+    );
+    return rows[0] || null;
 };

@@ -8,6 +8,8 @@ import SearchBox from "./SearchBox";
 import NotificationBell from "./NotificationBell";
 import Button from "./ui/Button";
 import ThemeToggle from "./ThemeToggle";
+import ThemeMenu from "./ThemeMenu";
+import ThemePicker from "./ThemePicker";
 import LanguageToggle from "./LanguageToggle";
 import { NAV_ICON_BY_PATH, BrowseIcon, CartIcon, HomeIcon, SignInIcon, SignOutIcon } from "./NavIcons";
 import ConfirmDialog from "./ConfirmDialog";
@@ -304,6 +306,7 @@ export default function Header() {
                         <>
                             <LanguageToggle />
                             <ThemeToggle />
+                            <ThemeMenu />
                             <IconNavLink
                                 to="/login"
                                 label={t("nav.signIn")}
@@ -463,6 +466,7 @@ export default function Header() {
                             <>
                                 <LanguageToggle variant="row" />
                                 <ThemeToggle variant="row" />
+                                <ThemePicker className="py-2" />
                             <div className="py-3 flex items-center gap-3">
                                 <Link
                                     to="/login"

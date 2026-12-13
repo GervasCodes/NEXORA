@@ -38,7 +38,12 @@ exports.sendMessageValidation = [
         .notEmpty()
         .withMessage("Message cannot be empty")
         .isLength({ max: 2000 })
-        .withMessage("Message is too long")
+        .withMessage("Message is too long"),
+
+    body("reply_to_id")
+        .optional({ nullable: true })
+        .isInt({ gt: 0 })
+        .withMessage("Invalid reply target")
 ];
 
 exports.sendAttachmentValidation = [
@@ -47,7 +52,12 @@ exports.sendAttachmentValidation = [
     body("message")
         .optional()
         .isLength({ max: 2000 })
-        .withMessage("Caption is too long")
+        .withMessage("Caption is too long"),
+
+    body("reply_to_id")
+        .optional({ nullable: true })
+        .isInt({ gt: 0 })
+        .withMessage("Invalid reply target")
 ];
 
 exports.reactionValidation = [

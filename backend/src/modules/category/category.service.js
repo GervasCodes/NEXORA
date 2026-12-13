@@ -2,6 +2,7 @@ const categoryRepository = require("./category.repository");
 const { uploadToCloudinary } = require("../../utils/cloudinaryUpload");
 const socket = require("../../socket/socket");
 const cache = require("../../utils/cache");
+const mapLimit = require("../../utils/mapLimit");
 
 // namespace for every cached category/department read below.
 // Bumped (not deleted key-by-key) on any write that changes what one of
@@ -57,6 +58,37 @@ exports.getTrustStats = async () => {
     return cache.getOrSet(CACHE_NAMESPACE, "trustStats", () => categoryRepository.countTrustStats(), 30);
 };
 
+// Phase 0: everything the home page's top sections need in ONE request
+// (departments, trust strip, Services tile cover and count, hero carousel
+// slides). The page used to make five separate calls on load, each taking a
+// database connection. Each section falls back to null on its own failure, so
+// the page can re-request just that section, and an incomplete bundle is not
+// cached.
+exports.getHomeBootstrap = async () => {
+    const serviceCategoryService = require("../serviceCategory/serviceCategory.service");
+    const safe = (promise) => promise.catch(() => null);
+
+    return cache.getOrSet(CACHE_NAMESPACE, "homeBootstrap", async () => {
+        const departments = await safe(exports.listDepartments());
+        const [trustStats, servicesTile, highlights, serviceCategories] = await Promise.all([
+            safe(exports.getTrustStats()),
+            safe(exports.getServicesTile()),
+            safe(exports.getHomeHighlights()),
+            safe(serviceCategoryService.listWithCounts())
+        ]);
+
+        return {
+            departments,
+            trustStats,
+            servicesTile,
+            highlights,
+            serviceCount: Array.isArray(serviceCategories)
+                ? serviceCategories.reduce((sum, c) => sum + (c.serviceCount || 0), 0)
+                : null
+        };
+    }, 30, (bundle) => Object.values(bundle).every((value) => value !== null));
+};
+
 // Homepage department cards: each active category plus its live product
 // count, a trending-products preview, recent products, and a "new this
 // week" count. N+1 by design - there are only a handful of departments,
@@ -67,8 +99,12 @@ exports.listDepartments = async () => {
     return cache.getOrSet(CACHE_NAMESPACE, "listDepartments", async () => {
         const categories = await categoryRepository.findAllActive();
 
-        return Promise.all(
-            categories.map(async (category) => {
+        // Phase 0: at most 2 departments (8 queries) at a time. Unbounded this was
+        // departments x 4 queries at once, enough to fill the connection pool.
+        return mapLimit(
+            categories,
+            2,
+            async (category) => {
                 const [productCount, trending, recent, newCount] = await Promise.all([
                     categoryRepository.countProductsByCategory(category.id),
                     categoryRepository.findTrendingByCategory(category.id, TRENDING_PREVIEW_LIMIT),
@@ -77,7 +113,7 @@ exports.listDepartments = async () => {
                 ]);
 
                 return { ...category, productCount, trending, recent, newCount };
-            })
+            }
         );
     });
 };

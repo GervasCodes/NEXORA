@@ -24,6 +24,23 @@
 // fraction of the time.
 const redis = require("../config/redis");
 const logger = require("../utils/logger").child({ module: "cache" });
+const { createMemoryTtlCache } = require("./memoryTtlCache");
+
+// Phase 0: when Redis is not configured, or is down or still reconnecting, the
+// cache used to do nothing, so every request ran the full database fan-out
+// (the home page's departments listing alone is about 4 queries per
+// department, all at once, which is what saturated the 30-connection pool).
+// This in-process fallback keeps the same short TTL and the same versioned
+// invalidation (bumpVersion also bumps the local counter), so a write is
+// still reflected at once on this instance.
+const localVersions = new Map();
+const localMemory = createMemoryTtlCache({ ttlMs: 45 * 1000, maxEntries: 500 });
+const localVersion = (namespace) => localVersions.get(namespace) || 1;
+
+// A client whose `status` is anything but "ready" (connecting, reconnecting,
+// ended) cannot answer, so skip it instead of failing a command on every call.
+// A test double without a `status` is treated as ready.
+const isUsable = (client) => Boolean(client) && (client.status === undefined || client.status === "ready");
 
 // 30-60s TTL band per the Phase RF5 plan - default sits in the middle.
 // Configurable because "how stale is tolerable" is a product decision,
@@ -77,11 +94,16 @@ const buildKey = (namespace, version, parts) =>
 //
 // ttlSeconds defaults to DEFAULT_TTL_SECONDS; callers can override per
 // call if a given endpoint wants a different point in the 30-60s band.
-exports.getOrSet = async (namespace, parts, fetchFn, ttlSeconds = DEFAULT_TTL_SECONDS) => {
+exports.getOrSet = async (namespace, parts, fetchFn, ttlSeconds = DEFAULT_TTL_SECONDS, shouldCache = () => true) => {
     const client = redis.getClient();
 
-    if (!client) {
-        return fetchFn();
+    if (!isUsable(client)) {
+        const localKey = buildKey(namespace, localVersion(namespace), parts);
+        return localMemory.getOrFetch(localKey, fetchFn, {
+            // A result the caller does not want cached is kept for 1 ms only
+            // (long enough to share the in-flight fetch, no longer).
+            ttlFor: (result) => (shouldCache(result) ? ttlSeconds * 1000 : 1)
+        });
     }
 
     const version = await getVersion(client, namespace);
@@ -97,6 +119,12 @@ exports.getOrSet = async (namespace, parts, fetchFn, ttlSeconds = DEFAULT_TTL_SE
     }
 
     const result = await fetchFn();
+
+    // `shouldCache(result)` lets a caller keep a failed or empty result (for
+    // example an AI call that fell back) out of the cache.
+    if (!shouldCache(result)) {
+        return result;
+    }
 
     // Fire-and-forget: a failed cache write should never fail the
     // request that already has its real result in hand.
@@ -114,8 +142,10 @@ exports.getOrSet = async (namespace, parts, fetchFn, ttlSeconds = DEFAULT_TTL_SE
 // entries simply live out their existing TTL (at most 60s of staleness)
 // rather than the request that triggered the write failing outright.
 exports.bumpVersion = async (namespace) => {
+    localVersions.set(namespace, localVersion(namespace) + 1);
+
     const client = redis.getClient();
-    if (!client) {
+    if (!isUsable(client)) {
         return;
     }
 

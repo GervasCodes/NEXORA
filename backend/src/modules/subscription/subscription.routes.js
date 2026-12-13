@@ -24,6 +24,7 @@ router.post(
     authMiddleware,
     blockWhenPaymentsInMaintenance,
     authorize("seller"),
+    require("../paymentNumber/paymentNumber.middleware"),
     subscribeMobileMoneyValidation,
     validationMiddleware,
     subscriptionController.subscribeMobileMoney

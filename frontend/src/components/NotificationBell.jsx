@@ -6,8 +6,12 @@ import { useSocket } from "../context/SocketContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useToast } from "../context/ToastContext";
 import { formatDate } from "../utils/format";
+import { getSharedPoller } from "../utils/sharedPoller";
 
+// Phase 0: with a live socket the poll is only a safety net for a missed push,
+// so it slows right down; without one it stays at the old 45 s.
 const POLL_INTERVAL_MS = 45000;
+const POLL_INTERVAL_WITH_SOCKET_MS = 180000;
 // Phase 5 (production error fixes): same reasoning as
 // useUnreadMessagesCount.js - a per-request timeout so a stalled poll
 // (ERR_QUIC_PROTOCOL_ERROR on flaky mobile connections, per the
@@ -40,7 +44,7 @@ const SEVERITY_DOT = {
 
 export default function NotificationBell() {
     const { user, sessionReady } = useAuth();
-    const { socket } = useSocket();
+    const { socket, connected: socketConnected } = useSocket();
     const { t, language } = useLanguage();
     const toast = useToast();
     const navigate = useNavigate();
@@ -54,17 +58,20 @@ export default function NotificationBell() {
     const [justBumped, setJustBumped] = useState(false);
     const rootRef = useRef(null);
     const prevUnreadRef = useRef(0);
+    const pollerRef = useRef(null);
+    const languageRef = useRef(language);
 
-    const fetchUnread = useCallback(async () => {
-        try {
-            const { data } = await api.get("/notifications/unread-count", { timeout: REQUEST_TIMEOUT_MS });
-            const count = data.data.unread;
-            if (count > prevUnreadRef.current) setJustBumped(true);
-            prevUnreadRef.current = count;
-            setUnread(count);
-        } catch {
-            // Silent - a missed poll tick isn't worth surfacing an error toast for.
-        }
+    // Phase 0: one shared poll per signed-in user for every bell instance (the
+    // header mounts two) and every open tab - see utils/sharedPoller.js.
+    // The interval is read on each tick, so it follows the socket state.
+    const socketConnectedRef = useRef(false);
+    socketConnectedRef.current = Boolean(socketConnected);
+
+    const applyUnread = useCallback((count) => {
+        if (typeof count !== "number") return;
+        if (count > prevUnreadRef.current) setJustBumped(true);
+        prevUnreadRef.current = count;
+        setUnread(count);
     }, []);
 
     const fetchList = useCallback(async () => {
@@ -80,14 +87,28 @@ export default function NotificationBell() {
     }, [toast, t]);
 
     useEffect(() => {
-        if (!user || !sessionReady) return;
-        fetchUnread();
-        const interval = setInterval(fetchUnread, POLL_INTERVAL_MS);
-        return () => clearInterval(interval);
-        // Re-poll immediately (and re-fetch under the new language) whenever
-        // the account's chosen language changes, since notification text is
-        // rendered server-side in that language.
-    }, [user, sessionReady, language, fetchUnread]);
+        if (!user || !sessionReady) return undefined;
+        const poller = getSharedPoller({
+            key: `notif-unread:${user.id}`,
+            fetcher: async () => {
+                const { data } = await api.get("/notifications/unread-count", { timeout: REQUEST_TIMEOUT_MS });
+                return data.data.unread;
+            },
+            intervalMs: () => (socketConnectedRef.current ? POLL_INTERVAL_WITH_SOCKET_MS : POLL_INTERVAL_MS)
+        });
+        pollerRef.current = poller;
+        const unsubscribe = poller.subscribe(applyUnread);
+        // Notification text is rendered server-side in the account's language, so
+        // a language change asks again right away.
+        if (languageRef.current !== language) {
+            languageRef.current = language;
+            poller.refresh();
+        }
+        return () => {
+            unsubscribe();
+            pollerRef.current = null;
+        };
+    }, [user, sessionReady, language, applyUnread]);
 
     // Real-time: the poll above is just a safety net for missed events (a
     // dropped connection, a tab that was asleep) - this is what makes the
@@ -154,6 +175,9 @@ export default function NotificationBell() {
         if (!item.is_read) {
             setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, is_read: true } : n)));
             setUnread((c) => Math.max(0, c - 1));
+            prevUnreadRef.current = Math.max(0, prevUnreadRef.current - 1);
+            // Tell the other bell instance and tabs straight away.
+            pollerRef.current?.setValue(prevUnreadRef.current);
             api.put(`/notifications/${item.id}/read`).catch(() => {});
         }
 
@@ -180,6 +204,8 @@ export default function NotificationBell() {
         const hadUnread = unread > 0;
         setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
         setUnread(0);
+        prevUnreadRef.current = 0;
+        pollerRef.current?.setValue(0);
         try {
             await api.put("/notifications/read-all");
         } catch {

@@ -5,7 +5,7 @@
 > checks inside services are not visible here (see `backend/tests/unit/ownership.test.js`).
 > A route with several roles counts once per role.
 
-Total routes under /api/v1: **567**.
+Total routes under /api/v1: **568**.
 
 | Module | Public | Webhook (signature) | Any signed-in | Buyer | Seller | Delivery agent | Admin |
 |---|---|---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Total routes under /api/v1: **567**.
 | buyerAddress |  |  |  | 5 |  |  |  |
 | buyerWallet |  |  |  | 1 |  |  |  |
 | cart |  |  |  | 7 |  |  |  |
-| category | 6 |  |  |  |  |  | 9 |
+| category | 7 |  |  |  |  |  | 9 |
 | chat |  |  | 18 |  |  |  |  |
 | content | 3 |  |  |  |  |  | 5 |
 | coupon |  |  |  | 1 |  |  |  |

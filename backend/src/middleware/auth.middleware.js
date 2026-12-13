@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
 const { t, resolveLocale } = require("../i18n");
 const authRepository = require("../modules/auth/auth.repository");
+const accountStatusCache = require("../modules/auth/accountStatusCache");
 
 module.exports = async (req, res, next) => {
     try {
@@ -47,7 +48,10 @@ module.exports = async (req, res, next) => {
         // instead of trusting the JWT for this, same reasoning
         // requireApprovedSeller.middleware.js already uses for
         // verification status.
-        const status = await authRepository.findAccountStatusById(decoded.id);
+        // Phase 0: cached for a few seconds (see accountStatusCache.js). Suspension,
+        // role change and password change call invalidate() so they apply at once
+        // on this instance; other instances catch up within the TTL.
+        const status = await accountStatusCache.get(decoded.id, () => authRepository.findAccountStatusById(decoded.id));
 
         if (!status || !status.is_active) {
             // A suspended account gets its own code + reason (rather than
@@ -100,6 +104,9 @@ module.exports = async (req, res, next) => {
         const lastActive = status.last_active_at ? new Date(status.last_active_at).getTime() : 0;
         if (Date.now() - lastActive > staleThresholdMs) {
             authRepository.touchLastActive(decoded.id).catch(() => {});
+            // Stop the next few requests (still served the cached row) from
+            // writing again within the same 5-minute window.
+            accountStatusCache.markTouched(decoded.id);
         }
 
         // The account's saved language (see auth/login.service.js, which

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import api, { extractErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -11,8 +11,12 @@ import MessageSearch from "../components/chat/MessageSearch";
 import DateSeparator from "../components/chat/DateSeparator";
 import ChatWallpaperPicker from "../components/chat/ChatWallpaperPicker";
 import ThreadSkeleton from "../components/chat/ThreadSkeleton";
+import UnreadDivider from "../components/chat/UnreadDivider";
+import AttachmentPreview from "../components/chat/AttachmentPreview";
+import useKeyboardViewport from "../hooks/useKeyboardViewport";
+import { countUnread, findFirstUnreadId, isLocalId, settleLocalMessage } from "../utils/chatThread";
 import PageMeta from "../components/PageMeta";
-import { ImageIcon, PaperclipIcon, ChatIcon } from "../components/Icons";
+import { ImageIcon, ChatIcon } from "../components/Icons";
 import { formatDate } from "../utils/format";
 import { getWallpaper, loadStoredWallpaperId, storeWallpaperId } from "../utils/chatWallpaper";
 
@@ -35,14 +39,16 @@ export default function ConversationThread() {
     const [loading, setLoading] = useState(true);
     const [draft, setDraft] = useState("");
     const [error, setError] = useState("");
-    const [sending, setSending] = useState(false);
     const [confirmingClear, setConfirmingClear] = useState(false);
     const [clearing, setClearing] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [deletingChat, setDeletingChat] = useState(false);
     const [otherTyping, setOtherTyping] = useState(false);
     const [attachmentFile, setAttachmentFile] = useState(null);
-    const [uploadProgress, setUploadProgress] = useState(null);
+    const [replyingTo, setReplyingTo] = useState(null);
+    const [firstUnreadId, setFirstUnreadId] = useState(null);
+    const [unreadAtOpen, setUnreadAtOpen] = useState(0);
+    const [newBelow, setNewBelow] = useState(0);
     const [searchOpen, setSearchOpen] = useState(false);
     const [lightboxSrc, setLightboxSrc] = useState(null);
     const [highlightedId, setHighlightedId] = useState(null);
@@ -72,13 +78,30 @@ export default function ConversationThread() {
     // already been scrolled into place - see the scrollIntoView effect
     // below for why this matters.
     const hasAutoScrolledRef = useRef(false);
+    const listRef = useRef(null);
+    const nearBottomRef = useRef(true);
+    const lastMessageIdRef = useRef(null);
+    // Retry payloads for messages that have not reached the server yet,
+    // keyed by their local id. Kept out of React state: files are not
+    // serialisable and nothing renders from them.
+    const pendingRef = useRef(new Map());
+    const localCounterRef = useRef(0);
+    const { keyboardOpen, height: viewportHeight, offsetTop: viewportTop } = useKeyboardViewport();
 
     const loadMessages = () => {
         setLoading(true);
         setLoadFailed(false);
         hasAutoScrolledRef.current = false;
         api.get(`/chat/conversations/${id}/messages`)
-            .then(({ data }) => setMessages(data.data))
+            .then(({ data }) => {
+                // Work out the unread boundary BEFORE the read receipt PUT
+                // marks everything as read.
+                setFirstUnreadId(findFirstUnreadId(data.data, user.id));
+                setUnreadAtOpen(countUnread(data.data, user.id));
+                setNewBelow(0);
+                lastMessageIdRef.current = null;
+                setMessages(data.data);
+            })
             .catch(() => {
                 // The dedicated loadFailed banner below already surfaces this
                 // message with its own role="alert" and a retry action -
@@ -89,6 +112,7 @@ export default function ConversationThread() {
             .finally(() => setLoading(false));
     };
 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(loadMessages, [id]);
 
     // Phase 5 (production error fixes): split out from the fetch effect
@@ -180,21 +204,50 @@ export default function ConversationThread() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [socket, id]);
 
-    // Phase 12 (Messaging UI Modernization) auto-scroll fix: this used to
-    // always scroll with behavior: "smooth", including the very first
-    // render of a conversation's full history - on a long thread, that
-    // meant the browser visibly animated all the way down from the top
-    // of the list before settling at the bottom (a "flash" through the
-    // whole history) every time the page opened. Now the first
-    // population of `messages` for a given conversation (tracked by
-    // hasAutoScrolledRef, reset whenever `id` changes above) jumps
-    // straight to the bottom with no animation; only messages arriving
-    // after that point - a new send/receive - animate smoothly.
+    // Auto-scroll rules: the first population of a conversation jumps to the
+    // unread divider (or the bottom when nothing is unread) with no
+    // animation; later messages scroll smoothly when the viewer sent them or
+    // is already near the bottom. If the viewer scrolled up to read history,
+    // a "new messages" pill is shown instead of yanking the list away.
     useEffect(() => {
         if (messages.length === 0) return;
-        bottomRef.current?.scrollIntoView({ behavior: hasAutoScrolledRef.current ? "smooth" : "auto" });
-        hasAutoScrolledRef.current = true;
-    }, [messages.length]);
+        const last = messages[messages.length - 1];
+        const lastChanged = lastMessageIdRef.current !== last.id;
+        lastMessageIdRef.current = last.id;
+
+        if (!hasAutoScrolledRef.current) {
+            hasAutoScrolledRef.current = true;
+            const divider = document.getElementById("chat-unread-divider");
+            if (divider) divider.scrollIntoView({ block: "start" });
+            else bottomRef.current?.scrollIntoView({ behavior: "auto" });
+            return;
+        }
+        if (!lastChanged) return;
+        if (last.sender_id === user.id || nearBottomRef.current) {
+            bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+        } else if (!isLocalId(last.id)) {
+            setNewBelow((n) => n + 1);
+        }
+    }, [messages, user.id]);
+
+    const handleListScroll = () => {
+        const el = listRef.current;
+        if (!el) return;
+        const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+        nearBottomRef.current = nearBottom;
+        if (nearBottom) setNewBelow(0);
+    };
+
+    const scrollToNewest = () => {
+        bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+        setNewBelow(0);
+    };
+
+    // When the on-screen keyboard opens or closes the visible area changes
+    // size: keep the newest message in view if the viewer was at the bottom.
+    useEffect(() => {
+        if (nearBottomRef.current) bottomRef.current?.scrollIntoView({ behavior: "auto" });
+    }, [keyboardOpen, viewportHeight]);
 
     // Local-day comparison (not a UTC one) so "Today"/"Yesterday" match
     // what the reader's own clock says, the same reasoning
@@ -323,8 +376,9 @@ export default function ConversationThread() {
             setRecordSeconds(0);
             setRecording(true);
             recordTimerRef.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000);
-        } catch {
-            setError(t("chat.voice.denied"));
+        } catch (err) {
+            // NotFoundError = no microphone; anything else (NotAllowedError, policy block) = permission.
+            setError(err?.name === "NotFoundError" ? t("voice.err.audio-capture") : t("chat.voice.denied"));
         }
     };
 
@@ -366,47 +420,114 @@ export default function ConversationThread() {
         setAttachmentFile(file);
     };
 
-    const handleSend = async (e) => {
+    const attachmentKind = (file) => {
+        const type = file.type || "";
+        if (type.startsWith("image/")) return "image";
+        if (type.startsWith("video/")) return "video";
+        if (type.startsWith("audio/")) return "audio";
+        return "file";
+    };
+
+    const patchLocal = useCallback((localId, patch) => {
+        setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, ...patch } : m)));
+    }, []);
+
+    // Sends (or re-sends) one queued message. The bubble is already in the
+    // thread; this only moves it through sending -> sent / failed.
+    const deliver = async (localId) => {
+        const job = pendingRef.current.get(localId);
+        if (!job) return;
+        const { text, file, replyToId } = job;
+        patchLocal(localId, { client_status: "sending", client_progress: file ? 0 : null });
+
+        try {
+            let response;
+            if (file) {
+                const formData = new FormData();
+                formData.append("file", file);
+                if (text) formData.append("message", text);
+                if (replyToId) formData.append("reply_to_id", String(replyToId));
+                response = await api.post(`/chat/conversations/${id}/attachments`, formData, {
+                    headers: { "Content-Type": "multipart/form-data" },
+                    onUploadProgress: (evt) => {
+                        if (evt.total) patchLocal(localId, { client_progress: Math.round((evt.loaded / evt.total) * 100) });
+                    }
+                });
+            } else {
+                response = await api.post(`/chat/conversations/${id}/messages`, {
+                    message: text,
+                    ...(replyToId ? { reply_to_id: replyToId } : {})
+                });
+            }
+            pendingRef.current.delete(localId);
+            if (job.blobUrl) URL.revokeObjectURL(job.blobUrl);
+            setMessages((prev) => settleLocalMessage(prev, localId, response.data.data));
+        } catch (err) {
+            patchLocal(localId, { client_status: "failed", client_progress: null, client_error: extractErrorMessage(err) });
+        }
+    };
+
+    const handleSend = (e) => {
         e.preventDefault();
         const text = draft.trim();
         if (!text && !attachmentFile) return;
 
         stopTypingNow();
-        setSending(true);
         setError("");
 
-        try {
-            if (attachmentFile) {
-                const formData = new FormData();
-                formData.append("file", attachmentFile);
-                if (text) formData.append("message", text);
+        const localId = `local-${Date.now()}-${localCounterRef.current++}`;
+        const file = attachmentFile;
+        const blobUrl = file && typeof URL?.createObjectURL === "function" ? URL.createObjectURL(file) : null;
+        const target = replyingTo;
 
-                const { data } = await api.post(`/chat/conversations/${id}/attachments`, formData, {
-                    headers: { "Content-Type": "multipart/form-data" },
-                    onUploadProgress: (evt) => {
-                        if (evt.total) setUploadProgress(Math.round((evt.loaded / evt.total) * 100));
-                    }
-                });
-                setMessages((prev) =>
-                    prev.some((m) => m.id === data.data.id) ? prev : [...prev, { reactions: [], ...data.data }]
-                );
-                setAttachmentFile(null);
-                setDraft("");
-            } else {
-                setDraft("");
-                const { data } = await api.post(`/chat/conversations/${id}/messages`, { message: text });
-                setMessages((prev) =>
-                    prev.some((m) => m.id === data.data.id) ? prev : [...prev, { reactions: [], ...data.data }]
-                );
-            }
-        } catch (err) {
-            setError(extractErrorMessage(err));
-            if (!attachmentFile) setDraft(text);
-        } finally {
-            setSending(false);
-            setUploadProgress(null);
-        }
+        pendingRef.current.set(localId, { text, file, replyToId: target?.id || null, blobUrl });
+
+        const optimistic = {
+            id: localId,
+            conversation_id: id,
+            sender_id: user.id,
+            message: text,
+            created_at: new Date().toISOString(),
+            reactions: [],
+            client_status: "sending",
+            client_progress: file ? 0 : null,
+            reply_to_id: target?.id || null,
+            reply_sender_id: target ? target.sender_id : null,
+            reply_message: target && !target.is_deleted ? target.message : null,
+            reply_attachment_type: target && !target.is_deleted ? target.attachment_type || null : null,
+            reply_is_deleted: target ? !!target.is_deleted : null,
+            attachment_url: blobUrl,
+            attachment_type: file ? attachmentKind(file) : null,
+            attachment_name: file?.name || null,
+            attachment_size: file?.size || null
+        };
+        setMessages((prev) => [...prev, optimistic]);
+        setDraft("");
+        setAttachmentFile(null);
+        setReplyingTo(null);
+        deliver(localId);
     };
+
+    const handleRetry = (localId) => deliver(localId);
+
+    const handleDiscard = (localId) => {
+        const job = pendingRef.current.get(localId);
+        if (job?.blobUrl) URL.revokeObjectURL(job.blobUrl);
+        pendingRef.current.delete(localId);
+        setMessages((prev) => prev.filter((m) => m.id !== localId));
+    };
+
+    const handleReply = (message) => {
+        setReplyingTo(message);
+        composerRef.current?.focus();
+    };
+
+    useEffect(() => {
+        const jobs = pendingRef.current;
+        return () => {
+            jobs.forEach((job) => job.blobUrl && URL.revokeObjectURL(job.blobUrl));
+        };
+    }, []);
 
     const handleDeleteMessage = async (messageId) => {
         setMessages((prev) =>
@@ -498,7 +619,10 @@ export default function ConversationThread() {
     if (loading) return <ThreadSkeleton />;
 
     return (
-        <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 sm:px-6 pb-4 flex flex-col h-screen supports-[height:100dvh]:h-[100dvh]">
+        <div
+            className="max-w-2xl lg:max-w-4xl mx-auto px-4 sm:px-6 pb-4 flex flex-col h-screen supports-[height:100dvh]:h-[100dvh]"
+            style={keyboardOpen ? { height: `${viewportHeight}px`, transform: `translateY(${viewportTop}px)` } : undefined}
+        >
             <PageMeta title="Conversation" noIndex />
             {/* Phase 4 (SEO Supporting, H1 audit): this page has no heading
                 anywhere - just a "← All messages" back link and the action
@@ -597,8 +721,11 @@ export default function ConversationThread() {
                 <MessageSearch conversationId={id} onJumpTo={jumpToMessage} onClose={() => setSearchOpen(false)} />
             )}
 
+            <div className="relative flex-1 min-h-0 flex flex-col">
             <div
-                className={`flex-1 overflow-y-auto space-y-3 pb-4 rounded-lg transition-colors ${wallpaper.className}`}
+                ref={listRef}
+                onScroll={handleListScroll}
+                className={`flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-3 pb-4 rounded-lg transition-colors ${wallpaper.className}`}
                 style={wallpaper.style || undefined}
             >
                 {messages.length === 0 && (
@@ -648,14 +775,20 @@ export default function ConversationThread() {
                     return (
                         <Fragment key={m.id}>
                             {showDateSeparator && <DateSeparator label={dateSeparatorLabel(m.created_at)} />}
+                            {m.id === firstUnreadId && <UnreadDivider count={unreadAtOpen} />}
                             <MessageBubble
                                 message={m}
                                 mine={m.sender_id === user.id}
+                                viewerId={user.id}
                                 highlighted={highlightedId === m.id}
                                 onReact={handleReact}
                                 onRemoveReaction={handleRemoveReaction}
                                 onDeleteMessage={handleDeleteMessage}
                                 onOpenLightbox={setLightboxSrc}
+                                onReply={handleReply}
+                                onRetry={handleRetry}
+                                onDiscard={handleDiscard}
+                                onJumpToReply={jumpToMessage}
                             />
                         </Fragment>
                     );
@@ -664,6 +797,16 @@ export default function ConversationThread() {
                 {otherTyping && <TypingIndicator />}
 
                 <div ref={bottomRef} />
+            </div>
+            {newBelow > 0 && (
+                <button
+                    type="button"
+                    onClick={scrollToNewest}
+                    className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-teal text-white text-xs font-semibold px-4 py-2 shadow-lg"
+                >
+                    ↓ {t("chat.newMessagesBelow", { count: newBelow })}
+                </button>
+            )}
             </div>
 
             {error && <p role="alert" className="text-coral text-sm mb-2">{error}</p>}
@@ -688,25 +831,28 @@ export default function ConversationThread() {
                 </div>
             )}
 
-            {attachmentFile && (
-                <div className="flex items-center gap-2 glass-strong rounded-2xl px-3 py-2 mb-2 animate-slide-up">
-                    <span className="text-xs truncate flex-1 inline-flex items-center gap-1">
-                        {attachmentFile.type.startsWith("image/") ? <ImageIcon className="w-3.5 h-3.5 shrink-0" /> : <PaperclipIcon className="w-3.5 h-3.5 shrink-0" />}
-                        {attachmentFile.name}
+            {replyingTo && (
+                <div className="flex items-center gap-2 glass-strong rounded-2xl px-3 py-2 mb-2 border-l-4 border-teal" data-testid="reply-bar">
+                    <span className="min-w-0 flex-1 text-xs">
+                        <span className="block font-semibold text-teal">
+                            {t("chat.replyingTo", { name: replyingTo.sender_id === user.id ? t("chat.you") : t("chat.replyOther") })}
+                        </span>
+                        <span className="block text-ash truncate">
+                            {replyingTo.message || (replyingTo.attachment_type === "image" ? t("chat.replyPhoto") : t("chat.replyFile"))}
+                        </span>
                     </span>
-                    {uploadProgress !== null && (
-                        <span className="text-[10px] text-ash font-mono">{uploadProgress}%</span>
-                    )}
                     <button
                         type="button"
-                        onClick={() => setAttachmentFile(null)}
-                        className="text-ash hover:text-coral text-xs px-1"
-                        aria-label={t("chat.removeAttachment")}
+                        onClick={() => setReplyingTo(null)}
+                        className="text-ash hover:text-coral text-sm px-2 py-1"
+                        aria-label={t("chat.cancelReply")}
                     >
                         ✕
                     </button>
                 </div>
             )}
+
+            <AttachmentPreview file={attachmentFile} onRemove={() => setAttachmentFile(null)} />
 
             <form
                 onSubmit={handleSend}
@@ -793,24 +939,17 @@ export default function ConversationThread() {
                     touched here. */}
                 <button
                     type="submit"
-                    disabled={sending || (!draft.trim() && !attachmentFile)}
-                    aria-label={sending ? "Sending…" : "Send message"}
+                    disabled={!draft.trim() && !attachmentFile}
+                    aria-label={t("chat.send")}
                     className="shrink-0 w-10 h-10 flex items-center justify-center rounded-full text-frost transition-all duration-150 ease-out hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-40 disabled:pointer-events-none"
                     style={{
                         background: "linear-gradient(135deg, #7C3AED 0%, #1D4ED8 100%)",
                         boxShadow: "0 6px 20px -4px rgba(124,58,237,0.4), inset 0 1px 0 rgba(255,255,255,0.12)"
                     }}
                 >
-                    {sending ? (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="animate-spin">
-                            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.3" />
-                            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                        </svg>
-                    ) : (
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                             <path d="M4 12h15.5M13 5.5 20 12l-7 6.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                    )}
                 </button>
             </form>
 

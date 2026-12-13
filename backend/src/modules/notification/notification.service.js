@@ -5,6 +5,7 @@ const sendEmail = require("../../utils/sendEmail");
 const { renderEmail, absoluteUrl } = require("../../utils/emailTemplate");
 const pushService = require("../push/push.service");
 const { t, resolveLocale } = require("../../i18n");
+const { createMemoryTtlCache } = require("../../utils/memoryTtlCache");
 
 // Notification consolidation (Phase 3, per the Phase 1.2 decision):
 // AdminNotificationBell was merged into the regular NotificationBell on
@@ -126,6 +127,7 @@ exports.notify = async ({
         relatedOrderId,
         relatedConversationId
     );
+    unreadCache.invalidate(unreadKey(userId));
 
     // Real-time fan-out. Every existing call site across the app (orders,
     // disputes, wallet, sponsorship, delivery, account, accountVerification,
@@ -234,8 +236,15 @@ exports.getMyNotifications = async (userId, role) => {
     );
 };
 
+// Phase 0: the bell polls this endpoint from every open tab, so a few seconds
+// of caching removes most of those database round trips. Writers (notify,
+// markAsRead, markAllAsRead, delete) invalidate the entry, so the user's own
+// actions are reflected immediately on this instance.
+const unreadCache = createMemoryTtlCache({ ttlMs: 5000 });
+const unreadKey = (userId) => `n:${userId}`;
+
 exports.getUnreadCount = async (userId, role) => {
-    const personalUnread = await notificationRepository.countUnread(userId);
+    const personalUnread = await unreadCache.getOrFetch(unreadKey(userId), () => notificationRepository.countUnread(userId));
     if (role !== "admin") return personalUnread;
 
     const sharedUnread = await adminNotificationService.getUnreadCount();
@@ -262,10 +271,12 @@ exports.markAsRead = async (notificationId, userId, role) => {
     }
 
     await notificationRepository.markAsRead(notificationId);
+    unreadCache.invalidate(unreadKey(userId));
 };
 
 exports.markAllAsRead = async (userId, role) => {
     await notificationRepository.markAllAsRead(userId);
+    unreadCache.invalidate(unreadKey(userId));
 
     // Shared feed is genuinely shared - "mark all read" from any one
     // admin's bell clears it for every admin, same as it always did
@@ -294,4 +305,5 @@ exports.deleteNotification = async (notificationId, userId) => {
     }
 
     await notificationRepository.remove(notificationId);
+    unreadCache.invalidate(unreadKey(userId));
 };

@@ -3,6 +3,7 @@ import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
 import FullScreenLoader from "../components/ui/FullScreenLoader";
 import api, { extractErrorMessage } from "../api/client";
+import PaymentNumberPicker from "../components/payment/PaymentNumberPicker";
 import { formatDate } from "../utils/format";
 import { useCurrency } from "../context/CurrencyContext";
 import { useSocket } from "../context/SocketContext";
@@ -50,6 +51,7 @@ export default function OrderDetail() {
     const cart = useCart();
     const toast = useToast();
     const { t: tr } = useLanguage();
+    const [payChoice, setPayChoice] = useState({});
     const [order, setOrder] = useState(null);
     const [delivery, setDelivery] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -361,7 +363,7 @@ export default function OrderDetail() {
             // their PIN - it is not confirmation the payment went through.
             // The actual result arrives later via the "payment:updated"
             // socket listener above once the provider's webhook lands.
-            const { data } = await api.post(`/payments/${id}/initiate`);
+            const { data } = await api.post(`/payments/${id}/initiate`, ...(Object.keys(payChoice).length ? [payChoice] : []));
             setActionMessage(data.message || "Check your phone to complete the payment.");
             load();
         } catch (err) {
@@ -628,6 +630,10 @@ export default function OrderDetail() {
                     <p className="text-xs text-ash mb-4">
                         Part of order <Link to={`/orders/${order.parent_order_id}`} className="text-teal hover:underline">{order.order_number.split("-V")[0]}</Link> · payment and cancellation are handled there.
                     </p>
+                )}
+
+                {!order.parent_order_id && order.status !== "cancelled" && order.payment_method === "mobile_money" && (order.payment_status === "unpaid" || order.payment_status === "deposit_paid") && (
+                    <PaymentNumberPicker value={payChoice} onChange={setPayChoice} />
                 )}
 
                 <div className="flex flex-wrap gap-3">

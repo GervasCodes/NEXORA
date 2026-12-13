@@ -54,7 +54,8 @@ exports.initiateMobileMoneyPayment = async (req, res) => {
     try {
         const result = await paymentService.initiateMobileMoneyPayment(
             req.params.orderId,
-            req.user.id
+            req.user.id,
+            req.body || {}
         );
 
         return res.status(201).json({

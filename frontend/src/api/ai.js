@@ -4,12 +4,18 @@ import api from "./client";
 // so the UI can show a "no AI available right now" state without that
 // ever meaning the feature itself stops working (backend always returns
 // a template/fallback value too - see ai.service.js).
-export const sendChatMessage = (message, { history, priorReply, language } = {}) =>
+const nameOptOut = () => {
+    try { return localStorage.getItem("nexora_ai_no_name") === "1"; } catch { return false; }
+};
+
+export const sendChatMessage = (message, { history, priorReply, language, conversationId } = {}) =>
     api.post("/ai/chat", {
         message,
         ...(language === "en" || language === "sw" ? { language } : {}),
         ...(history && history.length ? { history } : {}),
-        ...(priorReply ? { priorReply } : {})
+        ...(priorReply ? { priorReply } : {}),
+        ...(conversationId ? { conversationId } : {}),
+        ...(nameOptOut() ? { useName: false } : {})
     }).then((res) => res.data.data);
 
 export const parseSearchQuery = (text) =>

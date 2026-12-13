@@ -91,6 +91,9 @@ exports.checkSpendGuard = async (userId) => {
 // failure (no provider configured, a provider error/timeout), so a
 // caller can tell a genuine spend-guard block apart from any other
 // "AI wasn't available this time" case.
+// Cleans markdown on every AI surface, leaving JSON and fenced output for its parser.
+const tidy = (text) => (!text || /^\s*[[{`]/.test(text) ? text?.trim() : require("./cleanReply")(text));
+
 const callProvider = async ({ userId, feature, system, userMessage, messages, maxTokens, providerOrder }) => {
     // `providerOrder` (Phase 5, production error fixes) lets a specific
     // feature prefer a named provider chain over the single globally-
@@ -123,7 +126,7 @@ const callProvider = async ({ userId, feature, system, userMessage, messages, ma
         });
         aiRepository.recordOutcome({ feature, outcome: "success" });
 
-        return { text: result.text?.trim() || null, truncated: Boolean(result.truncated), unavailableReason: null };
+        return { text: tidy(result.text) || null, truncated: Boolean(result.truncated), unavailableReason: null };
     } catch (error) {
         logger.warn({ err: error, feature }, "[ai] provider call failed - falling back to non-AI behavior");
         aiRepository.recordOutcome({ feature, outcome: "fallback_provider_error" });
@@ -207,12 +210,12 @@ exports.getQualityOverview = async () => {
 // caller can't unbound the token cost of a single request via history
 // length even though ai.validator.js's chatValidation already caps the
 // array itself to the same 6 messages.
-const CHAT_MAX_TOKENS = 700;
-const MAX_HISTORY_MESSAGES = 6;
+const CHAT_MAX_TOKENS = Number(process.env.AI_CHAT_MAX_TOKENS) || 1400;
+const MAX_HISTORY_MESSAGES = 12;
 
 // role is the caller's role from the verified JWT (null when signed out);
 // it only selects which knowledge sections the model may see.
-exports.chat = async ({ userId, role = null, language, message, history, priorReply }) => {
+exports.chat = async ({ userId, role = null, language, message, history, priorReply, firstName = null }) => {
     // getKnowledgeText never throws (falls back to number-free wording).
     // If it still comes back empty, don't call the model with nothing to
     // ground on - use the non-AI fallback instead of risking invention.
@@ -234,13 +237,13 @@ exports.chat = async ({ userId, role = null, language, message, history, priorRe
         ? await callProvider({
             userId,
             feature: "chat",
-            system: buildChatSystemPrompt({ knowledgeText, signedIn: Boolean(userId) }),
+            system: buildChatSystemPrompt({ knowledgeText, signedIn: Boolean(userId) }) + (firstName ? `\nThe signed-in user's first name is ${firstName}. Use it sparingly, for example in a greeting.` : ""),
             userMessage: message,
             messages,
             maxTokens: isContinuation ? CHAT_MAX_TOKENS * 2 : CHAT_MAX_TOKENS
         })
         : { text: null, unavailableReason: null };
-    const reply = result?.text || null;
+    const reply = result?.text ? require("./cleanReply")(result.text) : null;
 
     if (reply) return { reply, aiGenerated: true, truncated: Boolean(result?.truncated) };
 

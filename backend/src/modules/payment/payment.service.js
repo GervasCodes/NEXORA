@@ -83,7 +83,7 @@ const getOrCreateOrderPayment = async (order, method) => {
     return { id: paymentId, payment_reference: reference };
 };
 
-exports.initiateMobileMoneyPayment = async (orderId, buyerId) => {
+exports.initiateMobileMoneyPayment = async (orderId, buyerId, choice) => {
     const order = await orderRepository.findOrderById(orderId);
 
     if (!order || order.buyer_id !== buyerId) {
@@ -102,6 +102,7 @@ exports.initiateMobileMoneyPayment = async (orderId, buyerId) => {
         throw new Error("This order has been cancelled and can no longer be paid");
     }
 
+    const payPhone = await require("../paymentNumber/paymentNumber.service").resolve(buyerId, choice, order.shipping_phone);
     const payment = await getOrCreateOrderPayment(order, "mobile_money");
     const chargeAmount = resolveChargeAmount(order);
 
@@ -113,7 +114,7 @@ exports.initiateMobileMoneyPayment = async (orderId, buyerId) => {
     let providerResult;
     try {
         providerResult = await mobileMoneyProvider.initiate(
-            order.shipping_phone,
+            payPhone,
             chargeAmount,
             { reference, description: `NEXORA order #${orderId}` }
         );

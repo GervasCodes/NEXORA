@@ -62,6 +62,7 @@ router.post(
     authMiddleware,
     blockWhenPaymentsInMaintenance,
     authorize("buyer"),
+    require("../paymentNumber/paymentNumber.middleware"),
     bookingIdValidation,
     bookingMobileMoneyPhoneValidation,
     validationMiddleware,
@@ -146,6 +147,7 @@ router.post(
     authMiddleware,
     blockWhenPaymentsInMaintenance,
     authorize("buyer"),
+    require("../paymentNumber/paymentNumber.middleware"),
     paymentController.initiateWalletTopUp
 );
 

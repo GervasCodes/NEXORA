@@ -19,6 +19,26 @@ describe("host header policy", () => {
         expect(cspFromHeaders).not.toContain("script-src 'self' 'unsafe-inline'");
         expect(headers).toContain("X-Frame-Options: DENY");
     });
+    it("allows direct uploads to Cloudinary (connect-src) so photo and video upload works", () => {
+        const connect = cspFromHeaders.match(/connect-src ([^;]+)/)[1].split(" ");
+        expect(connect).toContain("https://api.cloudinary.com");
+        expect(connect).toContain("https://res.cloudinary.com");
+        const media = cspFromHeaders.match(/media-src ([^;]+)/)[1].split(" ");
+        expect(media).toContain("https://res.cloudinary.com");
+    });
+    it("render.yaml carries the same CSP, because Render does not read _headers", () => {
+        const render = readFileSync(resolve(process.cwd(), "../render.yaml"), "utf8");
+        expect(render).toContain(cspFromHeaders);
+    });
+    it("allows the microphone for this site only (voice search, voice notes) and keeps camera and payment off", () => {
+        const pp = headers.match(/Permissions-Policy: (.+)/)[1].trim();
+        expect(pp).toContain("microphone=(self)");
+        expect(pp).toContain("camera=()");
+        expect(pp).toContain("payment=()");
+        expect(doc).toContain(pp);
+        const render = readFileSync(resolve(process.cwd(), "../render.yaml"), "utf8");
+        expect(render).toContain(`value: ${pp}`);
+    });
     it("hashed assets are cached forever, the service worker and shell never", () => {
         expect(headers).toMatch(/\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/);
         expect(headers).toMatch(/\/sw\.js\n\s+Cache-Control: no-cache/);

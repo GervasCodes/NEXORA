@@ -5,6 +5,7 @@ import Button from "../../components/ui/Button";
 import PageMeta from "../../components/PageMeta";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { formatDate } from "../../utils/format";
+import HolidayThemeSettings from "../../components/admin/HolidayThemeSettings";
 
 // Human-readable labels for ai.service.js's internal `feature` tags -
 // see aiQuality (GET /admin/settings, ai.service.js#getQualityOverview).
@@ -49,6 +50,11 @@ export default function AdminSettings() {
     const [aiMonthlyCapUser, setAiMonthlyCapUser] = useState("");
     const [aiDailyCapGlobal, setAiDailyCapGlobal] = useState("");
     const [aiMonthlyCapGlobal, setAiMonthlyCapGlobal] = useState("");
+    const [holidayEnabled, setHolidayEnabled] = useState(false);
+    const [holidayMode, setHolidayMode] = useState("auto");
+    const [holidayStart, setHolidayStart] = useState("");
+    const [holidayEnd, setHolidayEnd] = useState("");
+    const [celebrationEnabled, setCelebrationEnabled] = useState(true);
     const [aiUsage, setAiUsage] = useState(null);
     const [aiQuality, setAiQuality] = useState([]);
     const [saving, setSaving] = useState(false);
@@ -76,6 +82,11 @@ export default function AdminSettings() {
                 setAiMonthlyCapUser(data.data.ai_monthly_token_cap_per_user);
                 setAiDailyCapGlobal(data.data.ai_daily_token_cap_global);
                 setAiMonthlyCapGlobal(data.data.ai_monthly_token_cap_global);
+                setHolidayEnabled(data.data.holiday_theme_enabled === "true" || data.data.holiday_theme_enabled === true);
+                setHolidayMode(data.data.holiday_theme_mode || "auto");
+                setHolidayStart(data.data.holiday_theme_start_date || "");
+                setHolidayEnd(data.data.holiday_theme_end_date || "");
+                setCelebrationEnabled(!(data.data.holiday_celebration_enabled === "false" || data.data.holiday_celebration_enabled === false));
                 setAiUsage(data.data.aiUsage || null);
                 setAiQuality(data.data.aiQuality || []);
 
@@ -151,6 +162,11 @@ export default function AdminSettings() {
                 sponsorship_daily_rate: Number(sponsorshipRate),
                 featured_store_daily_rate: Number(featuredStoreRate),
                 ai_enabled: aiEnabled,
+                holiday_theme_enabled: holidayEnabled,
+                holiday_theme_mode: holidayMode,
+                holiday_theme_start_date: holidayStart,
+                holiday_theme_end_date: holidayEnd,
+                holiday_celebration_enabled: celebrationEnabled,
                 ai_daily_token_cap_per_user: Number(aiDailyCapUser),
                 ai_monthly_token_cap_per_user: Number(aiMonthlyCapUser),
                 ai_daily_token_cap_global: Number(aiDailyCapGlobal),
@@ -272,7 +288,10 @@ export default function AdminSettings() {
                                 <input
                                     type="number"
                                     min="0.1"
-                                    step="0.5"
+                                    // Phase 0: step counts from `min`, so step="0.5" with min="0.1" only
+                                    // accepted 0.1, 0.6, 1.1 ... and rejected the usual 3 km / 5 km bands,
+                                    // which made the browser block "Save settings" for the whole page.
+                                    step="0.1"
                                     required
                                     value={band.up_to_km}
                                     onChange={(e) => updateBand(i, "up_to_km", e.target.value)}
@@ -441,6 +460,20 @@ export default function AdminSettings() {
                         even if you change this later.
                     </p>
                 </div>
+
+                <HolidayThemeSettings
+                    enabled={holidayEnabled}
+                    onEnabledChange={setHolidayEnabled}
+                    mode={holidayMode}
+                    onModeChange={setHolidayMode}
+                    startDate={holidayStart}
+                    onStartDateChange={setHolidayStart}
+                    endDate={holidayEnd}
+                    onEndDateChange={setHolidayEnd}
+                    celebrationEnabled={celebrationEnabled}
+                    onCelebrationEnabledChange={setCelebrationEnabled}
+                    status={settings.holiday_theme_status}
+                />
 
                 <div className="border-t border-line pt-5">
                     <div className="flex items-start justify-between gap-4 mb-1">

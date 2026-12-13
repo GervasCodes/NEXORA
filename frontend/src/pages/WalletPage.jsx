@@ -1,7 +1,7 @@
 import { useState } from "react";
 import api, { extractErrorMessage } from "../api/client";
+import PaymentNumberPicker from "../components/payment/PaymentNumberPicker";
 import PageMeta from "../components/PageMeta";
-import PhoneInput from "../components/PhoneInput";
 import EmptyState from "../components/ui/EmptyState";
 import PageState from "../components/ui/PageState";
 import useFetch from "../hooks/useFetch";
@@ -38,7 +38,7 @@ export default function WalletPage() {
     );
 
     const [amount, setAmount] = useState("");
-    const [phone, setPhone] = useState("");
+    const [payChoice, setPayChoice] = useState({});
     const [submitting, setSubmitting] = useState(false);
     const [message, setMessage] = useState("");
     const [submitError, setSubmitError] = useState("");
@@ -50,7 +50,7 @@ export default function WalletPage() {
         setSubmitError("");
         setMessage("");
         try {
-            const { data } = await api.post("/payments/wallet/topup", { phone, amount: Number(amount) });
+            const { data } = await api.post("/payments/wallet/topup", { ...payChoice, amount: Number(amount) });
             setMessage(data.message);
             setAmount("");
             // A top-up is a mobile-money push: it isn't credited yet
@@ -119,8 +119,7 @@ export default function WalletPage() {
                 <form onSubmit={submitTopUp} className="space-y-4 mb-10">
                     <h2 className="font-display text-lg">{t("wallet.topUpTitle")}</h2>
                     <div>
-                        <label htmlFor="topup-phone" className="block text-sm mb-1">{t("wallet.mobileMoneyNumber")}</label>
-                        <PhoneInput id="topup-phone" value={phone} onChange={setPhone} required />
+                        <PaymentNumberPicker value={payChoice} onChange={setPayChoice} required />
                     </div>
                     <div>
                         <label htmlFor="topup-amount" className="block text-sm mb-1">{t("wallet.amount")}</label>

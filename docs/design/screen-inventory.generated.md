@@ -147,7 +147,7 @@ Route entries: **160**. Page files: **140**.
 | `/admin/services` | admin | AdminServices | `pages/admin/AdminServices.jsx` |  | N |
 | `/admin/store-types` | admin | AdminStoreTypes | `pages/admin/AdminStoreTypes.jsx` |  | N |
 | `/admin/orders` | admin | AdminOrders | `pages/admin/AdminOrders.jsx` |  | N |
-| `/admin/settings` | admin | AdminSettings | `pages/admin/AdminSettings.jsx` |  | N |
+| `/admin/settings` | admin | AdminSettings | `pages/admin/AdminSettings.jsx` |  | Y |
 | `/admin/withdrawals` | admin | AdminWithdrawals | `pages/admin/AdminWithdrawals.jsx` |  | N |
 | `/admin/sponsorship` | admin | AdminSponsorship | `pages/admin/AdminSponsorship.jsx` |  | N |
 | `/admin/subscriptions` | admin | AdminSubscriptions | `pages/admin/AdminSubscriptions.jsx` |  | N |

@@ -92,6 +92,10 @@ export default function ProductGrid({ params, emptyTitle, emptyHint, onResults, 
     // `params` is a fresh object every render, so a stable string is used
     // as the effect dependency instead of the object reference itself.
     const paramsKey = JSON.stringify(params || {});
+    // Phase 5B: only the feed needs the compact media list per product; plain grids/lists (store page,
+    // search) keep their old, lighter request. A grid that is switched to the feed later uses the
+    // feed's lazy lookup instead.
+    const wantMedia = Boolean(forceFeedOnly || feedPage);
 
     useEffect(() => {
         let ignore = false;
@@ -110,7 +114,7 @@ export default function ProductGrid({ params, emptyTitle, emptyHint, onResults, 
         // while re-checking Phase 6.1 - not the confirmed root cause of
         // the reported bug, but a real correctness gap in the same
         // fetch path.
-        api.get("/products", { params: { ...JSON.parse(paramsKey), limit: PAGE_SIZE, page: startPage }, timeout: REQUEST_TIMEOUT_MS })
+        api.get("/products", { params: { ...JSON.parse(paramsKey), ...(wantMedia ? { include_media: 1 } : {}), limit: PAGE_SIZE, page: startPage }, timeout: REQUEST_TIMEOUT_MS })
             .then(({ data }) => {
                 if (ignore) return;
                 setProducts(data.data);
@@ -139,7 +143,7 @@ export default function ProductGrid({ params, emptyTitle, emptyHint, onResults, 
         setLoadingMore(true);
         setLoadMoreError(false);
 
-        api.get("/products", { params: { ...JSON.parse(paramsKey), limit: PAGE_SIZE, page: nextPage }, timeout: REQUEST_TIMEOUT_MS })
+        api.get("/products", { params: { ...JSON.parse(paramsKey), ...(wantMedia ? { include_media: 1 } : {}), limit: PAGE_SIZE, page: nextPage }, timeout: REQUEST_TIMEOUT_MS })
             .then(({ data }) => {
                 if (generation !== generationRef.current) return;
                 // De-duplicate: if products were added/removed between
@@ -153,7 +157,7 @@ export default function ProductGrid({ params, emptyTitle, emptyHint, onResults, 
             })
             .catch(() => { if (generation === generationRef.current) setLoadMoreError(true); })
             .finally(() => { if (generation === generationRef.current) setLoadingMore(false); });
-    }, [loading, loadingMore, page, totalPages, paramsKey]);
+    }, [loading, loadingMore, page, totalPages, paramsKey, wantMedia]);
 
     // Shared sentinel + IntersectionObserver. Pauses while a page is loading
     // or after a failure, and respects Data Saver (manual button only).

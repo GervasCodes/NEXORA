@@ -53,6 +53,26 @@ function renderGrid() {
     );
 }
 
+describe("ProductGrid feed media request (Phase 5B)", () => {
+    beforeEach(() => {
+        window.localStorage.clear();
+        mockGet.mockReset();
+        mockGet.mockResolvedValue({ data: { data: [SAMPLE_PRODUCT], pagination: { totalPages: 1, total: 1 } } });
+    });
+
+    it("asks for the compact media list only when it is the feed, not for plain grids", async () => {
+        const { unmount } = render(<MemoryRouter><ProductGrid params={{}} /></MemoryRouter>);
+        await waitFor(() => expect(mockGet).toHaveBeenCalled());
+        expect(mockGet.mock.calls[0][1].params).not.toHaveProperty("include_media");
+        unmount();
+
+        mockGet.mockClear();
+        render(<MemoryRouter><ProductGrid params={{}} feedPage /></MemoryRouter>);
+        await waitFor(() => expect(mockGet).toHaveBeenCalled());
+        expect(mockGet.mock.calls[0][1].params).toMatchObject({ include_media: 1 });
+    });
+});
+
 describe("ProductGrid view toggle (Phase 4A)", () => {
     beforeEach(() => {
         window.localStorage.clear();

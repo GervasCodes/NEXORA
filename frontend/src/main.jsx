@@ -99,9 +99,9 @@ createRoot(document.getElementById("root")).render(
                 <LanguageProvider>
                     <CurrencyProvider>
                         <DataSaverProvider>
-                        <HolidayProvider>
                         <BrowserRouter>
                             <AuthProvider>
+                                <HolidayProvider>
                                 <SocketProvider>
                                     <CartProvider>
                                         <WishlistProvider>
@@ -115,9 +115,9 @@ createRoot(document.getElementById("root")).render(
                                         </WishlistProvider>
                                     </CartProvider>
                                 </SocketProvider>
+                                </HolidayProvider>
                             </AuthProvider>
                         </BrowserRouter>
-                        </HolidayProvider>
                         </DataSaverProvider>
                     </CurrencyProvider>
                 </LanguageProvider>

@@ -1,8 +1,8 @@
 import { useHoliday } from "../context/HolidayContext";
 import { useLanguage } from "../context/LanguageContext";
 
-// Phase 4: lets a visitor turn the festive decorations off (and back on). The
-// choice is remembered in localStorage by HolidayContext.
+// Phase 4, now ADMIN-ONLY: lets an admin hide the festive decorations on their own screen
+// (and bring them back). Visitors never see this button. Remembered in localStorage by HolidayContext.
 //
 // Renders nothing unless the theme is live on the server. Under Data Saver or
 // reduced motion the visitor gets the LIGHT static version (see
@@ -36,10 +36,11 @@ function FestiveIcon({ mode, on, className }) {
 }
 
 export default function HolidayToggle({ variant = "nav", className = "" }) {
-    const { active, mode, visible, lite, suppressedBy, toggle } = useHoliday();
+    const { active, mode, visible, lite, suppressedBy, toggle, canControl } = useHoliday();
     const { t } = useLanguage();
 
-    if (!active) return null;
+    // Admin-only: visitors cannot switch the decorations. The site-wide switch is in Platform settings.
+    if (!active || !canControl) return null;
 
     const shown = Boolean(visible || lite);
     // Light version: the tooltip carries the reason instead of a bare "on".

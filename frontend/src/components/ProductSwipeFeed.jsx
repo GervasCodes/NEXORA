@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import api from "../api/client";
@@ -61,6 +61,10 @@ export const LOAD_AHEAD = 3;
 // request here (ERR_QUIC_PROTOCOL_ERROR / QUIC_NETWORK_IDLE_TIMEOUT per
 // production logs) could hang indefinitely instead of falling back cleanly.
 const VIDEO_LOOKUP_TIMEOUT_MS = 8000;
+// Phase 5B: a failed gallery lookup is retried with backoff (it used to be cached as a permanent failure).
+const MAX_LOOKUP_RETRIES = 3;
+const LOOKUP_RETRY_DELAYS_MS = [1000, 3000, 8000];
+const SWIPE_MIN_PX = 40;
 
 // Bug fix: previously, a slide whose product hit an unexpected render error
 // (a malformed record, a rejected image decode some browsers surface as a
@@ -96,7 +100,7 @@ function prefersReducedMotion() {
     return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-function FeedVideo({ src, poster, muted, autoplay }) {
+function FeedVideo({ src, poster, muted, autoplay, onError }) {
     const ref = useRef(null);
 
     useEffect(() => {
@@ -120,6 +124,7 @@ function FeedVideo({ src, poster, muted, autoplay }) {
             loop
             playsInline
             autoPlay={autoplay}
+            onError={onError}
             controls={!autoplay}
             preload={autoplay ? "auto" : "none"}
             className="absolute inset-0 w-full h-full object-cover"
@@ -170,25 +175,32 @@ export default function ProductSwipeFeed({ products, hasMore, loadingMore, onLoa
     };
     const closeRef = useRef(null);
     const requestedLenRef = useRef(-1);
-    const requestedMediaIds = useRef(new Set());
     const [activeIndex, setActiveIndex] = useState(initialIndex);
-    const [videoUrls, setVideoUrls] = useState({});
-    // Full image gallery per product, looked up lazily (see the effect
-    // below) since the list endpoint that feeds this component only ever
-    // returns a single cover image. Keyed by product id, each value is an
-    // ordered array of image URLs once resolved (or null on a failed
-    // lookup). Which image is currently shown for a given product, so a
-    // shopper can step through its gallery without losing their place if
-    // they scroll away and back.
-    const [imageGalleries, setImageGalleries] = useState({});
-    const [imageIndexByProduct, setImageIndexByProduct] = useState({});
+    // Phase 5B: media looked up lazily ONLY when the list response carried no
+    // `media` (old cache / old API). status: loading | ok | failed (retrying)
+    // | exhausted (gave up, shows a Retry button). Never a permanent null.
+    const [fetchedMedia, setFetchedMedia] = useState({});
+    const lookupAttempts = useRef({});
+    const lookupRetryAt = useRef({});
+    const retryTimers = useRef(new Set());
+    const [retryTick, setRetryTick] = useState(0);
+    // Which carousel item is on screen per product (kept when scrolling away and back).
+    const [mediaIndexByProduct, setMediaIndexByProduct] = useState({});
+    const mediaCounts = useRef({});
+    const touchStart = useRef(null);
     const [muted, setMuted] = useState(true);
-    // Bug fix: a broken/expired image URL used to just fail silently (the
-    // <img> renders nothing, no fallback), which combined with a slow CDN
-    // is the most likely way a slide ends up looking fully blank. Track
-    // failures per product id so those slides fall back to the same "No
-    // image" state as a product with no image at all.
-    const [brokenImageIds, setBrokenImageIds] = useState(() => new Set());
+    // URLs that failed to load (per URL, not per product): that item is skipped
+    // and the carousel moves on, instead of blanking the whole slide.
+    const [brokenSrcs, setBrokenSrcs] = useState(() => new Set());
+    const markBroken = useCallback((src) => {
+        if (!src) return;
+        setBrokenSrcs((prev) => {
+            if (prev.has(src)) return prev;
+            const next = new Set(prev);
+            next.add(src);
+            return next;
+        });
+    }, []);
 
     const autoplay = !dataSaver?.enabled && !prefersReducedMotion();
 
@@ -271,57 +283,96 @@ export default function ProductSwipeFeed({ products, hasMore, loadingMore, onLoa
         onLoadMore();
     }, [activeIndex, products.length, hasMore, loadingMore, onLoadMore]);
 
-    // The list endpoint doesn't return a video (beyond the single
-    // first_video_url it already includes) or the product's full image
-    // gallery (just one cover image), so look both up together for the
-    // current and next slide only (the next one so its media is ready
-    // when the shopper swipes). Each product is requested at most once.
-    //
-    // Bug fix: this used to also skip the request whenever
-    // product.first_video_url was already present - but the list query
-    // always includes that key (a URL, or null when there's no video),
-    // so that condition was true for every product and the lookup never
-    // actually ran. Harmless on its own since first_video_url already
-    // covered the video case, but it meant the gallery (images) was
-    // never fetched either - a seller's other uploaded photos never
-    // appeared in the feed, which only ever showed the single cover
-    // image. Dropping that half of the guard is what fixes it.
+    // Fallback only: when the list response has no `media` (old cache, old
+    // API) look the gallery up for the current and next slide. Failures are
+    // retried with backoff and shown as a loading/retry state, never cached
+    // as "no media".
+    const requestMedia = useCallback((product) => {
+        const id = product.id;
+        lookupAttempts.current[id] = (lookupAttempts.current[id] || 0) + 1;
+        const attempt = lookupAttempts.current[id];
+        setFetchedMedia((prev) => ({ ...prev, [id]: { status: "loading" } }));
+
+        api.get(`/products/${product.slug}`, { timeout: VIDEO_LOOKUP_TIMEOUT_MS })
+            .then(({ data }) => {
+                const detail = data?.data;
+                const byOrder = (a, b) => (a.display_order ?? 0) - (b.display_order ?? 0);
+                const videos = (detail?.videos || []).slice().sort(byOrder).map((v) => v.video_url).filter(Boolean);
+                const images = (detail?.images || []).slice().sort(byOrder).map((i) => i.image_url).filter(Boolean);
+                setFetchedMedia((prev) => ({ ...prev, [id]: { status: "ok", data: { videos, images } } }));
+            })
+            .catch(() => {
+                if (attempt > MAX_LOOKUP_RETRIES) {
+                    setFetchedMedia((prev) => ({ ...prev, [id]: { status: "exhausted" } }));
+                    return;
+                }
+                const delay = LOOKUP_RETRY_DELAYS_MS[attempt - 1] ?? LOOKUP_RETRY_DELAYS_MS[LOOKUP_RETRY_DELAYS_MS.length - 1];
+                lookupRetryAt.current[id] = Date.now() + delay;
+                setFetchedMedia((prev) => ({ ...prev, [id]: { status: "failed" } }));
+                const timer = setTimeout(() => {
+                    retryTimers.current.delete(timer);
+                    setRetryTick((n) => n + 1);
+                }, delay);
+                retryTimers.current.add(timer);
+            });
+    }, []);
+
+    useEffect(() => {
+        const timers = retryTimers.current;
+        return () => { timers.forEach(clearTimeout); timers.clear(); };
+    }, []);
+
     useEffect(() => {
         [activeIndex, activeIndex + 1].forEach((i) => {
             const product = products[i];
-            if (!product || product.videos !== undefined) return;
-            if (requestedMediaIds.current.has(product.id)) return;
-
-            requestedMediaIds.current.add(product.id);
-            api.get(`/products/${product.slug}`, { timeout: VIDEO_LOOKUP_TIMEOUT_MS })
-                .then(({ data }) => {
-                    const url = data?.data?.videos?.[0]?.video_url || null;
-                    setVideoUrls((prev) => ({ ...prev, [product.id]: url }));
-
-                    const images = (data?.data?.images || [])
-                        .slice()
-                        .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
-                        .map((img) => img.image_url)
-                        .filter(Boolean);
-                    setImageGalleries((prev) => ({ ...prev, [product.id]: images }));
-                })
-                .catch(() => {
-                    setVideoUrls((prev) => ({ ...prev, [product.id]: null }));
-                    setImageGalleries((prev) => ({ ...prev, [product.id]: null }));
-                });
+            if (!product || product.media !== undefined || product.videos !== undefined) return;
+            const status = fetchedMedia[product.id]?.status;
+            if (status === "loading" || status === "ok" || status === "exhausted") return;
+            if (status === "failed" && Date.now() < (lookupRetryAt.current[product.id] || 0)) return;
+            requestMedia(product);
         });
-    }, [activeIndex, products]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchedMedia is read for status only; re-running on every status change would double-request
+    }, [activeIndex, products, retryTick, requestMedia]);
 
-    // Clamps (no wrap) a product's gallery position - left tap/arrow goes
-    // back, right goes forward, edges just don't move further.
-    const stepImage = (productId, delta, galleryLength) => {
-        setImageIndexByProduct((prev) => {
+    const retryMedia = (product) => {
+        lookupAttempts.current[product.id] = 0;
+        lookupRetryAt.current[product.id] = 0;
+        requestMedia(product);
+    };
+
+    // Clamps (no wrap) a product's carousel position.
+    const stepMedia = useCallback((productId, delta, count) => {
+        setMediaIndexByProduct((prev) => {
             const current = prev[productId] || 0;
-            const next = Math.min(Math.max(current + delta, 0), galleryLength - 1);
+            const next = Math.min(Math.max(current + delta, 0), count - 1);
             if (next === current) return prev;
             return { ...prev, [productId]: next };
         });
-    };
+    }, []);
+
+    // Keyboard: left/right arrows step the active product's carousel.
+    useEffect(() => {
+        const onKeyDown = (e) => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            const product = products[activeIndex];
+            const count = product ? mediaCounts.current[product.id] || 0 : 0;
+            if (count > 1) stepMedia(product.id, e.key === "ArrowRight" ? 1 : -1, count);
+        };
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    }, [activeIndex, products, stepMedia]);
+
+    // Preload only the NEXT carousel item of the active product, and only
+    // photos (never video) and never under Data Saver.
+    useEffect(() => {
+        if (dataSaver?.enabled) return;
+        const product = products[activeIndex];
+        if (!product) return;
+        const entry = fetchedMedia[product.id];
+        const m = pickFeedMedia(product, entry?.status === "ok" ? entry.data : null, mediaIndexByProduct[product.id] || 0, { brokenSrcs });
+        const next = m.items[m.index + 1];
+        if (next?.type === "image") new Image().src = next.src;
+    }, [activeIndex, products, fetchedMedia, mediaIndexByProduct, brokenSrcs, dataSaver?.enabled]);
 
     // Bug fix: every route in App.jsx is wrapped in PageTransition, which
     // renders a <div className="animate-page-in"> whose enter animation
@@ -382,19 +433,24 @@ export default function ProductSwipeFeed({ products, hasMore, loadingMore, onLoa
 
             <div ref={scrollerRef} className="h-full overflow-y-auto snap-y snap-mandatory overscroll-contain">
                 {products.map((product, index) => {
+                    const entry = fetchedMedia[product.id];
                     const media = pickFeedMedia(
                         product,
-                        product.first_video_url ?? videoUrls[product.id],
-                        imageGalleries[product.id],
-                        imageIndexByProduct[product.id] || 0
+                        entry?.status === "ok" ? entry.data : null,
+                        mediaIndexByProduct[product.id] || 0,
+                        { brokenSrcs, imagesOnly: Boolean(dataSaver?.enabled) }
                     );
+                    mediaCounts.current[product.id] = media.count;
                     const isActive = index === activeIndex;
                     const isLast = index === products.length - 1;
                     const hasDiscount = product.discount_price && Number(product.discount_price) < Number(product.price);
                     const pct = hasDiscount ? Math.round((1 - Number(product.discount_price) / Number(product.price)) * 100) : 0;
-                    const hasVideo = Boolean(product.has_video || product.first_video_url);
-                    const imageSrc = media.type === "video" ? media.poster : media.src;
-                    const imageFailed = brokenImageIds.has(product.id);
+                    const hasVideo = Boolean(product.has_video || product.first_video_url || media.items.some((i) => i.type === "video"));
+                    const imageSrc = media.type === "none" ? null : media.type === "video" ? media.poster : media.src;
+                    const imageFailed = !imageSrc || brokenSrcs.has(imageSrc);
+                    const needsLookup = product.media === undefined && product.videos === undefined;
+                    const lookupStatus = entry?.status;
+                    const lookupPending = needsLookup && isActive && lookupStatus !== "ok" && lookupStatus !== "exhausted";
 
                     return (
                         <SlideErrorBoundary key={product.id}>
@@ -402,60 +458,84 @@ export default function ProductSwipeFeed({ products, hasMore, loadingMore, onLoa
                             data-feed-index={index}
                             aria-label={product.name}
                             className="snap-start snap-always h-full relative overflow-hidden bg-black md:max-w-[480px] md:mx-auto"
+                            onTouchStart={isActive && media.count > 1 ? (e) => { const p = e.touches?.[0]; touchStart.current = p ? { x: p.clientX, y: p.clientY } : null; } : undefined}
+                            onTouchEnd={isActive && media.count > 1 ? (e) => {
+                                const start = touchStart.current;
+                                const p = e.changedTouches?.[0];
+                                touchStart.current = null;
+                                if (!start || !p) return;
+                                const dx = p.clientX - start.x;
+                                const dy = p.clientY - start.y;
+                                if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 1.5) stepMedia(product.id, dx < 0 ? 1 : -1, media.count);
+                            } : undefined}
                         >
-                            {imageSrc && !imageFailed && (
+                            {!imageFailed && (
                                 <img aria-hidden="true" alt="" src={imageSrc} loading="lazy" className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-50" />
                             )}
                             {media.type === "video" && isActive ? (
-                                <FeedVideo src={media.src} poster={media.poster} muted={muted} autoplay={autoplay} />
-                            ) : imageSrc && !imageFailed ? (
+                                <FeedVideo key={media.src} src={media.src} poster={media.poster} muted={muted} autoplay={autoplay} onError={() => markBroken(media.src)} />
+                            ) : !imageFailed ? (
                                 <img
+                                    key={imageSrc}
                                     src={dataSaver?.optimize(imageSrc) || imageSrc}
                                     alt={product.name}
                                     loading={Math.abs(index - activeIndex) <= 1 ? "eager" : "lazy"}
                                     decoding="async"
-                                    onError={() => setBrokenImageIds((prev) => {
-                                        if (prev.has(product.id)) return prev;
-                                        const next = new Set(prev);
-                                        next.add(product.id);
-                                        return next;
-                                    })}
+                                    onError={() => markBroken(imageSrc)}
                                     className="absolute inset-0 w-full h-full object-contain"
                                 />
                             ) : (
                                 <div className="absolute inset-0 flex items-center justify-center text-frost/70 text-sm">No image</div>
                             )}
 
-                            {media.type === "image" && media.images?.length > 1 && (
+                            {lookupPending && (
+                                <div role="status" className="absolute top-16 inset-x-0 z-10 flex justify-center pointer-events-none">
+                                    <span className="inline-flex items-center gap-2 rounded-full bg-black/55 px-3 py-1 text-xs">
+                                        <span className="w-3 h-3 rounded-full border-2 border-frost/30 border-t-frost animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                                        {t("products.feedLoadingMedia")}
+                                    </span>
+                                </div>
+                            )}
+                            {needsLookup && isActive && lookupStatus === "exhausted" && (
+                                <div className="absolute top-16 inset-x-0 z-10 flex justify-center">
+                                    <button type="button" onClick={() => retryMedia(product)} className="rounded-full bg-black/60 px-3 py-1 text-xs underline">
+                                        {t("products.feedMediaFailed")} {t("products.feedMediaRetry")}
+                                    </button>
+                                </div>
+                            )}
+
+                            {media.count > 1 && (
                                 <>
-                                    {/* Position dots, Instagram-carousel style - purely visual, sits
-                                        above the plain image (z-auto) but below the top bar (z-20). */}
-                                    <div className="absolute top-3 inset-x-0 z-10 flex items-center justify-center gap-1 pointer-events-none">
-                                        {media.images.map((_, i) => (
+                                    {/* One dot per photo AND video. Sits above the media (z-10), below the top bar (z-20). */}
+                                    <div className="absolute top-3 inset-x-0 z-10 flex items-center justify-center gap-1 pointer-events-none" aria-hidden="true">
+                                        {media.items.map((item, i) => (
                                             <span
-                                                key={i}
+                                                key={item.src}
                                                 className={`h-1.5 rounded-full transition-all ${i === media.index ? "w-4 bg-frost" : "w-1.5 bg-frost/40"}`}
                                             />
                                         ))}
                                     </div>
-                                    {/* Tap-left/tap-right zones to step through this product's other
-                                        uploaded photos. Left at z-auto (no z-index) so they sit under
-                                        the action rail/mute button/bottom panel (all z-10+) and never
-                                        steal those clicks - only the plain image area is covered. */}
+                                    <p
+                                        className="absolute top-16 right-3 z-10 text-[11px] tabular-nums bg-black/50 rounded-full px-2 py-0.5 pointer-events-none"
+                                        aria-label={t("products.feedMediaCounterLabel", { current: media.index + 1, total: media.count })}
+                                    >
+                                        {t("products.feedMediaCounter", { current: media.index + 1, total: media.count })}
+                                    </p>
+                                    {/* Tap-left/tap-right zones; under the action rail and bottom panel (z-10+). */}
                                     {isActive && (
                                         <>
                                             <button
                                                 type="button"
-                                                aria-label={t("products.feedPrevPhoto")}
-                                                onClick={() => stepImage(product.id, -1, media.images.length)}
+                                                aria-label={t("products.feedPrevMedia")}
+                                                onClick={() => stepMedia(product.id, -1, media.count)}
                                                 disabled={media.index === 0}
                                                 className="absolute left-0 top-0 bottom-[38%] w-2/5 disabled:cursor-default"
                                             />
                                             <button
                                                 type="button"
-                                                aria-label={t("products.feedNextPhoto")}
-                                                onClick={() => stepImage(product.id, 1, media.images.length)}
-                                                disabled={media.index === media.images.length - 1}
+                                                aria-label={t("products.feedNextMedia")}
+                                                onClick={() => stepMedia(product.id, 1, media.count)}
+                                                disabled={media.index === media.count - 1}
                                                 className="absolute right-0 top-0 bottom-[38%] w-2/5 disabled:cursor-default"
                                             />
                                         </>

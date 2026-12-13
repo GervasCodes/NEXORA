@@ -98,7 +98,48 @@ exports.findById = async (productId) => {
 // canonical "read-heavy, lag-tolerant, no read-after-write" case from
 // docs/SCALABILITY_REPORT.md §3. Nothing in this request path writes
 // then re-reads through this function.
-exports.findAll = async ({ categoryId, search, minPrice, maxPrice, sellerId, region, minRating, sort, inStock, onSale, verifiedOnly, page, limit }) => {
+// Phase 5B: compact media list for the swipe feed, so it doesn't need one
+// product-detail request per slide. ONE extra query for the whole page of
+// products (not N+1): videos first (by display_order), then photos (by
+// display_order) - the schema has no shared order across the two tables.
+// Each product keeps at most FEED_MEDIA_CAP items; media_count is the real
+// total so the UI can say "2/12" truthfully. Opt-in (include_media=1) so
+// other list consumers don't pay for the extra payload.
+const FEED_MEDIA_CAP = 10;
+
+const attachFeedMedia = async (rows) => {
+    if (!rows.length) return rows;
+    const ids = rows.map((r) => r.id);
+    const [mediaRows] = await dbRead.query(
+        `SELECT product_id, 'video' AS type, video_url AS url, display_order, id, 0 AS kind_order
+            FROM product_videos WHERE product_id IN (?)
+         UNION ALL
+         SELECT product_id, 'image' AS type, image_url AS url, display_order, id, 1 AS kind_order
+            FROM product_images WHERE product_id IN (?)
+         ORDER BY product_id, kind_order, display_order, id`,
+        [ids, ids]
+    );
+
+    const byProduct = new Map();
+    for (const m of mediaRows) {
+        if (!m.url) continue;
+        if (!byProduct.has(m.product_id)) byProduct.set(m.product_id, []);
+        byProduct.get(m.product_id).push(m);
+    }
+    for (const row of rows) {
+        const all = byProduct.get(row.id) || [];
+        row.media_count = all.length;
+        row.media = all.slice(0, FEED_MEDIA_CAP).map((m) => ({
+            type: m.type,
+            url: m.url,
+            poster: m.type === "video" ? row.image_url || null : null
+        }));
+    }
+    return rows;
+};
+exports.FEED_MEDIA_CAP = FEED_MEDIA_CAP;
+
+exports.findAll = async ({ categoryId, search, minPrice, maxPrice, sellerId, region, minRating, sort, inStock, onSale, verifiedOnly, includeMedia, page, limit }) => {
     const offset = (page - 1) * limit;
     const conditions = ["p.is_active = 1"];
     const params = [];
@@ -180,6 +221,8 @@ exports.findAll = async ({ categoryId, search, minPrice, maxPrice, sellerId, reg
         WHERE ${whereClause}`,
         params
     );
+
+    if (includeMedia) await attachFeedMedia(rows);
 
     return { rows, total };
 };

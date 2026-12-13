@@ -144,6 +144,8 @@ exports.listProducts = async (query) => {
         inStock: query.in_stock === "1" || query.in_stock === "true",
         onSale: query.on_sale === "1" || query.on_sale === "true",
         verifiedOnly: query.verified === "1" || query.verified === "true",
+        // Phase 5B: the swipe feed asks for a compact media list per product.
+        includeMedia: query.include_media === "1" || query.include_media === "true",
         page,
         limit
     };

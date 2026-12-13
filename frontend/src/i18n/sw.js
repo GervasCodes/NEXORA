@@ -374,6 +374,13 @@ export default {
         "products.feedUnmute": "Washa sauti",
         "products.feedPrevPhoto": "Picha iliyotangulia",
         "products.feedNextPhoto": "Picha inayofuata",
+        "products.feedPrevMedia": "Picha au video iliyotangulia",
+        "products.feedNextMedia": "Picha au video inayofuata",
+        "products.feedLoadingMedia": "Inapakia picha…",
+        "products.feedMediaFailed": "Imeshindwa kupakia picha zaidi.",
+        "products.feedMediaRetry": "Jaribu tena",
+        "products.feedMediaCounter": "{current}/{total}",
+        "products.feedMediaCounterLabel": "Kipengee {current} kati ya {total}",
 
         "account.title": "Akaunti",
         "account.signedInAs": "Umeingia kama",

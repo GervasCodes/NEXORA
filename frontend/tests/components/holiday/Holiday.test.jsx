@@ -99,31 +99,37 @@ describe("HolidayToggle", () => {
         render(<LanguageProvider><HolidayToggle {...props} /></LanguageProvider>);
 
     it("is hidden when the theme is not live on the server", () => {
-        mockHoliday = { active: false, suppressed: false, visible: false, mode: null, toggle: vi.fn() };
+        mockHoliday = { active: false, suppressed: false, visible: false, mode: null, toggle: vi.fn(), canControl: true };
+        const { container } = renderToggle();
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    it("is hidden from everyone who is not an admin, even when the theme is live", () => {
+        mockHoliday = { active: true, suppressed: false, visible: true, mode: "christmas", toggle: vi.fn(), canControl: false };
         const { container } = renderToggle();
         expect(container).toBeEmptyDOMElement();
     });
 
     it("under Data Saver it still shows, and the tooltip says it is the light version because of Data Saver", () => {
-        mockHoliday = { active: true, suppressed: true, suppressedBy: "dataSaver", visible: false, lite: true, mode: "christmas", toggle: vi.fn() };
+        mockHoliday = { active: true, suppressed: true, suppressedBy: "dataSaver", visible: false, lite: true, mode: "christmas", toggle: vi.fn(), canControl: true };
         renderToggle();
         expect(screen.getByRole("button", { name: "Turn off festive decorations" })).toBeInTheDocument();
         expect(screen.getByRole("tooltip")).toHaveTextContent("Light festive decorations (Data Saver is on)");
     });
 
     it("under reduced motion the tooltip gives that reason instead", () => {
-        mockHoliday = { active: true, suppressed: true, suppressedBy: "reducedMotion", visible: false, lite: true, mode: "christmas", toggle: vi.fn() };
+        mockHoliday = { active: true, suppressed: true, suppressedBy: "reducedMotion", visible: false, lite: true, mode: "christmas", toggle: vi.fn(), canControl: true };
         renderToggle();
         expect(screen.getByRole("tooltip")).toHaveTextContent("reduced motion is on");
     });
 
     it("offers to turn decorations off when on, and on when off", () => {
-        mockHoliday = { active: true, suppressed: false, visible: true, mode: "christmas", toggle: vi.fn() };
+        mockHoliday = { active: true, suppressed: false, visible: true, mode: "christmas", toggle: vi.fn(), canControl: true };
         const { unmount } = renderToggle();
         expect(screen.getByRole("button", { name: "Turn off festive decorations" })).toBeInTheDocument();
         unmount();
 
-        mockHoliday = { active: true, suppressed: false, visible: false, mode: "christmas", toggle: vi.fn() };
+        mockHoliday = { active: true, suppressed: false, visible: false, mode: "christmas", toggle: vi.fn(), canControl: true };
         renderToggle();
         expect(screen.getByRole("button", { name: "Turn on festive decorations" })).toBeInTheDocument();
     });

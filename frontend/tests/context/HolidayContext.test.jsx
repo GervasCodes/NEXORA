@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { render, screen, act, waitFor, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const apiGet = vi.fn();
@@ -8,6 +8,11 @@ vi.mock("../../src/api/client", () => ({ default: { get: (...a) => apiGet(...a) 
 let mockDataSaver = false;
 vi.mock("../../src/context/DataSaverContext", () => ({
     useDataSaver: () => ({ enabled: mockDataSaver })
+}));
+
+let mockUser = { id: 1, role: "admin" };
+vi.mock("../../src/context/AuthContext", () => ({
+    useAuth: () => ({ user: mockUser })
 }));
 
 import { HolidayProvider, useHoliday, seasonYear, seasonKey } from "../../src/context/HolidayContext";
@@ -55,6 +60,7 @@ describe("HolidayContext", () => {
         localStorage.clear();
         apiGet.mockReset();
         mockDataSaver = false;
+        mockUser = { id: 1, role: "admin" };
         setReducedMotion(false);
         // Run the "browser is idle" callback straight away so tests are fast.
         window.requestIdleCallback = (fn) => setTimeout(fn, 0);
@@ -155,6 +161,52 @@ describe("HolidayContext", () => {
         await mountWith({ active: true, mode: "christmas" });
         await user.click(screen.getByRole("button", { name: "toggle" }));
         expect(state()).toMatchObject({ visible: false, dismissed: true });
+    });
+});
+
+describe("HolidayContext: admin-only control", () => {
+    beforeEach(() => {
+        apiGet.mockReset();
+        mockDataSaver = false;
+        window.localStorage.clear();
+        window.matchMedia = vi.fn().mockImplementation((query) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+        apiGet.mockResolvedValue({ data: { data: { active: true, mode: "christmas" } } });
+    });
+
+    const mount = async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        render(<HolidayProvider><Probe /></HolidayProvider>);
+        await act(async () => { await vi.advanceTimersByTimeAsync(3500); });
+        vi.useRealTimers();
+    };
+
+    it("a regular visitor or guest cannot dismiss: toggle does nothing and the theme stays visible", async () => {
+        for (const user of [null, { id: 5, role: "buyer" }, { id: 6, role: "seller" }]) {
+            mockUser = user;
+            await mount();
+            expect(state().visible).toBe(true);
+            await userEvent.click(screen.getByText("toggle"));
+            expect(state().visible).toBe(true);
+            expect(window.localStorage.getItem(KEY)).toBeNull();
+            cleanup();
+        }
+    });
+
+    it("ignores a dismissal an ordinary visitor saved before this change", async () => {
+        window.localStorage.setItem(KEY, seasonKey("christmas"));
+        mockUser = { id: 5, role: "buyer" };
+        await mount();
+        expect(state().visible).toBe(true);
+        expect(state().dismissed).toBe(false);
+    });
+
+    it("an admin can still hide and restore it on their own screen", async () => {
+        mockUser = { id: 1, role: "admin" };
+        await mount();
+        await userEvent.click(screen.getByText("toggle"));
+        expect(state().visible).toBe(false);
+        await userEvent.click(screen.getByText("toggle"));
+        expect(state().visible).toBe(true);
     });
 });
 

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import api from "../api/client";
 import { useDataSaver } from "./DataSaverContext";
+import { useAuth } from "./AuthContext";
 import { parseCelebration } from "../utils/celebration";
 
 // Phase 4: tells the storefront whether to draw the Christmas / New Year
@@ -29,6 +30,13 @@ import { parseCelebration } from "../utils/celebration";
 // The cost is a few tiny SVG/CSS elements from the already-lazy header chunk;
 // the heavy canvas layer is never downloaded. `suppressedBy` says why, so the
 // toggle can show the reason.
+//
+// Admin-only control: ordinary visitors cannot turn the decorations off or on.
+// What everyone sees is decided only by the admin (the server switch in Platform
+// settings, plus device limits like reduced motion and Data Saver). `canControl`
+// is true only for a signed-in admin, who gets the header toggle as a personal
+// "hide it on my screen" switch; any dismissal saved earlier by a regular
+// visitor is ignored. HolidayProvider therefore has to sit inside AuthProvider.
 //
 // Phase 2: the same endpoint also carries `celebration` during the New Year
 // window (31 Dec countdown, 1-10 Jan celebration). It is parsed here (tiny) and
@@ -108,6 +116,7 @@ const DEFAULT_VALUE = {
     suppressedBy: null,
     visible: false,
     lite: false,
+    canControl: false,
     celebration: null,
     previewNonce: 0,
     previewCelebration: noop,
@@ -125,6 +134,7 @@ export function HolidayProvider({ children }) {
     const [dismissedKey, setDismissedKey] = useState(readDismissed);
     const reducedMotion = usePrefersReducedMotion();
     const dataSaver = Boolean(useDataSaver()?.enabled);
+    const canControl = useAuth()?.user?.role === "admin";
 
     // Ask the server once the browser is idle (never competes with the first
     // paint), and again when the tab comes back after a while so a theme an
@@ -162,23 +172,24 @@ export function HolidayProvider({ children }) {
 
     const { active, mode } = status;
     const year = seasonYear(mode);
-    const dismissed = active && dismissedKey === seasonKey(mode);
+    const dismissed = canControl && active && dismissedKey === seasonKey(mode);
     const suppressed = reducedMotion || dataSaver;
     const visible = active && !dismissed && !suppressed;
     const lite = active && !dismissed && suppressed;
     const suppressedBy = reducedMotion ? "reducedMotion" : dataSaver ? "dataSaver" : null;
 
     const dismiss = useCallback(() => {
-        if (!mode) return;
+        if (!canControl || !mode) return;
         const key = seasonKey(mode);
         writeDismissed(key);
         setDismissedKey(key);
-    }, [mode]);
+    }, [canControl, mode]);
 
     const restore = useCallback(() => {
+        if (!canControl) return;
         writeDismissed(null);
         setDismissedKey(null);
-    }, []);
+    }, [canControl]);
 
     const toggle = useCallback(() => {
         if (visible || lite) dismiss();
@@ -189,10 +200,10 @@ export function HolidayProvider({ children }) {
 
     const value = useMemo(
         () => ({
-            active, mode, year, dismissed, suppressed, suppressedBy, visible, lite,
+            active, mode, year, dismissed, suppressed, suppressedBy, visible, lite, canControl,
             celebration, previewNonce, previewCelebration, dismiss, restore, toggle
         }),
-        [active, mode, year, dismissed, suppressed, suppressedBy, visible, lite, celebration, previewNonce, previewCelebration, dismiss, restore, toggle]
+        [active, mode, year, dismissed, suppressed, suppressedBy, visible, lite, canControl, celebration, previewNonce, previewCelebration, dismiss, restore, toggle]
     );
 
     return <HolidayContext.Provider value={value}>{children}</HolidayContext.Provider>;

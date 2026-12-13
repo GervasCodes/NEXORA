@@ -1,6 +1,31 @@
-# CHANGES: Phase 6 (themes) and Phase 7 (final QA and documentation)
+# CHANGES: Phase 5B (feed media), Phase 6 (themes), Phase 7 (final QA and documentation) and admin-only holiday control
 
-Scope note: in this delivery I built Phase 6 and Phase 7 only. The other phases in the brief (0 to 5B) were not part of this work, so they are neither included nor re-verified here.
+Scope note: this delivery contains Phase 5B, Phase 6 and Phase 7. Phases 0 to 5 were not part of this work, so they are neither included nor re-verified here. 5B was added after the first delivery, because it was found not to be done.
+
+## Holiday decorations: admin-only control
+
+Before: any visitor could turn the festive decorations off and on from the header button, and that choice was saved in their browser.
+
+- What everyone sees is now decided only by an admin: the server switch in Platform settings (on/off, mode, dates) plus the existing device limits (reduced motion, Data Saver). The public `/holiday-theme` endpoint was already read-only.
+- `HolidayContext` has a new `canControl` flag, true only for a signed-in admin. For everyone else `dismiss`, `restore` and `toggle` do nothing, and a dismissal that a visitor saved earlier is ignored, so those visitors see the decorations again.
+- `HolidayToggle` (header and mobile drawer) renders nothing unless `canControl`. For an admin it still works as a personal "hide it on my screen" switch, not a site-wide one.
+- `main.jsx`: `HolidayProvider` moved just inside `AuthProvider` so it can see who is signed in. No other provider order changed.
+- Not changed: the New Year celebration overlay keeps its Close / Skip button for everyone, because a full-screen 60 second overlay must stay dismissible (Phase 2 brief). Say if you want that admin-only too, but I would not recommend it.
+- Tests: 3 new context tests (guest/buyer/seller cannot dismiss, old saved dismissal ignored, admin can hide and restore) and 1 new toggle test (hidden for non-admins). Checked in the unit tests only, not in a real browser.
+
+## Phase 5B: product feed shows all photos and videos
+
+Root cause (confirmed in the code): `pickFeedMedia` returned the first video as soon as one existed and never fell through to photos, dots and tap zones were drawn only for photo slides, only `videos[0]` was ever used, and a failed or timed-out detail lookup was cached as `null` forever.
+
+- Backend: `GET /products?include_media=1` adds `media: [{ type, url, poster }]` (max 10) and `media_count` per product, from ONE extra query for the whole page (`UNION ALL` of videos and photos, no N+1). Opt-in, so other pages and their cache keys are unchanged. Migration `166_product_media_order_indexes.sql` adds idempotent composite indexes on `(product_id, display_order, id)`.
+- Frontend: each feed slide is now a carousel of ALL media. One dot per item, an `n/total` counter, tap zones, horizontal swipe (vertical swipe still moves to the next product), and left/right arrow keys. Broken URLs are skipped per URL instead of blanking the slide.
+- Fallback when the list has no `media` (old cache or API): the lookup now retries with backoff (1 s, 3 s, 8 s), shows a "Loading photos..." indicator, and after the retries offers a Retry button. It no longer caches failure.
+- Data Saver: images only when photos exist, no autoplay. Only the active slide renders a `<video>`, and only the next photo of the active product is preloaded (never video, never under Data Saver).
+- `ProductGrid` sends `include_media=1` only on the feed page and Browse All. A plain grid switched to the feed later uses the fallback lookup.
+- Item 6 check: no other screen reuses the swipe feed. Cards (store page, search, home rails, saved) show the cover `image_url` plus a video badge by design. Nothing else needed changing.
+- Assumption: order is videos first, then photos by display order, because the schema has no shared order across the two tables. Honouring "the seller placed the video later" would need a column; say if you want it.
+- Tests: backend 5 new (query count, order, cap, empty, flag), frontend `feedMedia` 9 (video+images, images only, videos only, many videos, broken URLs, clamping, cap, Data Saver), 5 new feed component tests (stepping, swipe vs vertical, broken photo skipped, backoff retry, give-up and Retry), 1 ProductGrid test. All pass.
+- Not verified: no real browser or phone, no real MySQL (the query is tested with a mocked database, so run migration 166 and open `/feed` against real data), and nothing checked for video memory use on a low-end device.
 
 ## Phase 7: real results
 
@@ -8,11 +33,11 @@ Environment: fresh `npm ci` in `frontend/` and `backend/`.
 
 | Check | Result |
 |-------|--------|
-| Frontend tests (`vitest run`) | 1092 passed, 3 failed (1095) |
+| Frontend tests (`vitest run`) | 1109 passed, 3 failed (1112) |
 | Frontend `npm run build` | passes |
 | Frontend `npm run lint` | 2 errors, 16 warnings. Both errors are in `LanguageToggle.jsx` (lines 161, 194, `interactive-supports-focus`), not touched here |
 | Frontend `lint:i18n` | fails: 682 hard-coded strings repo-wide, none in the new files |
-| Backend tests (`npm test`) | 2472 passed, 14 failed (2486), in 9 suites |
+| Backend tests (`npm test`) | 2472 passed, 14 failed (2486), in 9 suites (run before the 5B backend change; after it the product suites pass, 94/95, the one failure being the existing SQL-guard test) |
 | Backend `eslint .` | 0 errors, 19 warnings |
 
 Failing frontend tests: `NexoraAIDrawer.test.jsx` (sends a typed message: history expectation), `pageTitles.test.js` (`pages/AssistantPage` sets no title), `screenInventory.test.js` (generated doc out of date).

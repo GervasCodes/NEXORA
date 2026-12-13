@@ -372,6 +372,13 @@ export default {
         "products.feedUnmute": "Unmute video",
         "products.feedPrevPhoto": "Previous photo",
         "products.feedNextPhoto": "Next photo",
+        "products.feedPrevMedia": "Previous photo or video",
+        "products.feedNextMedia": "Next photo or video",
+        "products.feedLoadingMedia": "Loading photos…",
+        "products.feedMediaFailed": "Couldn't load more photos.",
+        "products.feedMediaRetry": "Retry",
+        "products.feedMediaCounter": "{current}/{total}",
+        "products.feedMediaCounterLabel": "Item {current} of {total}",
 
         "account.title": "Account",
         "account.signedInAs": "Signed in as",

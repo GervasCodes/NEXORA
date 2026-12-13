@@ -164,6 +164,16 @@ describe("product.service Phase RF5 caching", () => {
         expect(result.products).toEqual([{ id: 1 }]);
     });
 
+    it("passes include_media through to the repository and the cache key (Phase 5B)", async () => {
+        productRepository.findAll.mockResolvedValue({ rows: [], total: 0 });
+
+        await productService.listProducts({ include_media: "1" });
+        await productService.listProducts({});
+
+        expect(cache.getOrSet).toHaveBeenNthCalledWith(1, "products", expect.objectContaining({ includeMedia: true }), expect.any(Function));
+        expect(cache.getOrSet).toHaveBeenNthCalledWith(2, "products", expect.objectContaining({ includeMedia: false }), expect.any(Function));
+    });
+
     it("listFilterSellers and listFilterRegions both read through the products cache namespace", async () => {
         productRepository.findFilterSellers.mockResolvedValue([]);
         productRepository.findFilterRegions.mockResolvedValue([]);

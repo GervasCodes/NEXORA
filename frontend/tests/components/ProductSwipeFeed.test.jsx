@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, waitFor, act } from "@testing-library/react";
+import { render, waitFor, act, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 const mockGet = vi.fn();
@@ -86,6 +86,103 @@ describe("ProductSwipeFeed media", () => {
         await waitFor(() => expect(document.body.querySelector("video")).toHaveAttribute("src", "https://cdn.test/detail.mp4"));
         // Phase 6.1 follow-up: this lookup now has its own request timeout.
         expect(mockGet).toHaveBeenCalledWith("/products/product-1", { timeout: 8000 });
+    });
+});
+
+describe("ProductSwipeFeed carousel (Phase 5B)", () => {
+    const mediaProduct = {
+        media: [
+            { type: "video", url: "https://cdn.test/clip.mp4", poster: null },
+            { type: "image", url: "https://img.test/a.jpg" },
+            { type: "image", url: "https://img.test/b.jpg" }
+        ],
+        media_count: 3
+    };
+    const dots = () => document.body.querySelectorAll("div.absolute.top-3 > span");
+    const mainImage = () => document.body.querySelector('img[alt="Product 1"]');
+
+    it("steps through the video AND every photo, with one dot each, and uses no detail request", () => {
+        renderFeed({ products: makeProducts(1, { 0: mediaProduct }) });
+        expect(mockGet).not.toHaveBeenCalled();
+        expect(dots()).toHaveLength(3);
+        expect(document.body.querySelector("video")).toHaveAttribute("src", "https://cdn.test/clip.mp4");
+
+        const next = screen.getByRole("button", { name: "products.feedNextMedia" });
+        fireEvent.click(next);
+        expect(document.body.querySelector("video")).toBeNull();
+        expect(mainImage()).toHaveAttribute("src", "https://img.test/a.jpg");
+        fireEvent.click(next);
+        expect(mainImage()).toHaveAttribute("src", "https://img.test/b.jpg");
+        expect(next).toBeDisabled();
+
+        fireEvent.click(screen.getByRole("button", { name: "products.feedPrevMedia" }));
+        expect(mainImage()).toHaveAttribute("src", "https://img.test/a.jpg");
+    });
+
+    it("swipes horizontally between items but ignores mostly-vertical gestures", () => {
+        renderFeed({ products: makeProducts(1, { 0: mediaProduct }) });
+        const section = document.body.querySelector("section[data-feed-index=\"0\"]");
+        const swipe = (from, to) => {
+            fireEvent.touchStart(section, { touches: [{ clientX: from[0], clientY: from[1] }] });
+            fireEvent.touchEnd(section, { changedTouches: [{ clientX: to[0], clientY: to[1] }] });
+        };
+        swipe([200, 300], [100, 310]); // left swipe -> next
+        expect(mainImage()).toHaveAttribute("src", "https://img.test/a.jpg");
+        swipe([200, 300], [190, 120]); // vertical scroll -> unchanged
+        expect(mainImage()).toHaveAttribute("src", "https://img.test/a.jpg");
+        swipe([100, 300], [220, 300]); // right swipe -> previous
+        expect(document.body.querySelector("video")).not.toBeNull();
+    });
+
+    it("skips a photo that fails to load instead of leaving the slide blank", () => {
+        const products = makeProducts(1, { 0: { media: [{ type: "image", url: "https://img.test/bad.jpg" }, { type: "image", url: "https://img.test/good.jpg" }] } });
+        renderFeed({ products });
+        fireEvent.error(mainImage());
+        expect(mainImage()).toHaveAttribute("src", "https://img.test/good.jpg");
+        expect(screen.queryByRole("button", { name: "products.feedNextMedia" })).toBeNull();
+    });
+});
+
+describe("ProductSwipeFeed media lookup fallback (Phase 5B)", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+    const flush = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    const detail = { data: { data: { videos: [], images: [{ image_url: "https://img.test/1.jpg", display_order: 0 }, { image_url: "https://img.test/2.jpg", display_order: 1 }] } } };
+
+    it("a failed lookup is retried with backoff (not cached as 'no media') and a loading state shows meanwhile", async () => {
+        mockGet.mockReset();
+        mockGet.mockRejectedValueOnce(new Error("timeout")).mockResolvedValue(detail);
+        renderFeed({ products: makeProducts(1) });
+
+        await flush();
+        expect(mockGet).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole("status")).toHaveTextContent("products.feedLoadingMedia");
+
+        await flush(500);
+        expect(mockGet).toHaveBeenCalledTimes(1); // still backing off
+        await flush(600);
+        expect(mockGet).toHaveBeenCalledTimes(2);
+        expect(screen.getByRole("button", { name: "products.feedNextMedia" })).toBeInTheDocument();
+        expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("gives up after the retries, then offers a Retry button that tries again", async () => {
+        mockGet.mockReset();
+        mockGet.mockRejectedValue(new Error("down"));
+        renderFeed({ products: makeProducts(1) });
+
+        await flush();
+        await flush(1000);
+        await flush(3000);
+        await flush(8000);
+        expect(mockGet).toHaveBeenCalledTimes(4); // 1 try + 3 retries
+        const retry = screen.getByRole("button", { name: /products.feedMediaRetry/ });
+
+        mockGet.mockResolvedValue(detail);
+        fireEvent.click(retry);
+        await flush();
+        expect(mockGet).toHaveBeenCalledTimes(5);
+        expect(screen.getByRole("button", { name: "products.feedNextMedia" })).toBeInTheDocument();
     });
 });
 

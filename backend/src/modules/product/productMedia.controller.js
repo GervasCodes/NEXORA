@@ -1,4 +1,4 @@
-cconst { validationResult } = require("express-validator");
+const { validationResult } = require("express-validator");
 const mediaService = require("./productMedia.service");
 
 const handle = (fn) => async (req, res) => {

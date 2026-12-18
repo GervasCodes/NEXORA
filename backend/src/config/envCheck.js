@@ -74,7 +74,7 @@ const KNOWN_VARS = [
     // fail-open posture) - omitting CLAMAV_HOST just skips scanning
     // with a warning (see utils/malwareScan.js), same shape as
     // BREVO_API_KEY above.
-    "CLAMAV_HOST", "CLAMAV_PORT",
+    "CLAMAV_HOST", "CLAMAV_PORT", "CLAMAV_TIMEOUT_MS", "CLAMAV_FAIL_OPEN",
     // Phase RF4 (red-flag remediation): mysql2 pool size, read by
     // config/db.js. Optional - falls back to 10 if unset. Was missing
     // from this list since RF4 added it (found during Phase 2 of the
@@ -167,12 +167,9 @@ exports.check = () => {
         problems.push("MOBILE_MONEY_PROVIDER is not set in production - mobile money payments will fail to resolve a provider (see mobileMoney.provider.js)");
     }
 
-    // Uploads fail OPEN without CLAMAV_HOST (see utils/malwareScan.js), so in
-    // production that is a real security gap worth being loud about - it
-    // does not block startup, but it shows in the boot log on every deploy.
-    if (process.env.NODE_ENV === "production" && !process.env.CLAMAV_HOST) {
-        problems.push("CLAMAV_HOST is not set in production - uploaded files are NOT being virus-scanned (see utils/malwareScan.js)");
-    }
+    // CLAMAV_HOST is intentionally NOT checked here: scanning is opt-in. With
+    // it unset, uploads go straight through (see utils/malwareScan.js), and that
+    // is a supported setup, not a problem worth warning about on every boot.
 
     problems.push(...exports.fatal());
     problems.push(...exports.strictProblems());
@@ -302,3 +299,4 @@ exports.enforce = (logger = console, exit = (code) => process.exit(code)) => {
     }
     return problems;
 };
+

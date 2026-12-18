@@ -322,4 +322,209 @@ export default function App() {
             <main id="main-content" tabIndex={-1} className="flex-1">
                 <Suspense fallback={<RouteFallback />}>
                     <PageTransition>
+<Routes>
+                        <Route path="/" element={<Home />} />
+                        <Route path="/departments/:slug" element={<DepartmentPage />} />
+                        <Route path="/products" element={<BrowseProducts />} />
+                        <Route path="/products/:slug" element={<ProductDetail />} />
+                        <Route path="/feed" element={<ProductFeed />} />
+                        <Route path="/services" element={<ServicesBrowse />} />
+                        <Route path="/services/category/:slug" element={<ServiceCategoryPage />} />
+                        <Route path="/services/:slug" element={<ServiceDetail />} />
+                        <Route path="/stores/:slug" element={<StorePage />} />
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/register" element={<Register />} />
+                        <Route path="/forgot-password" element={<ForgotPassword />} />
+
+                        <Route path="/cart" element={<RequireBuyer><Cart /></RequireBuyer>} />
+                        <Route path="/checkout" element={<RequireBuyer><Checkout /></RequireBuyer>} />
+                        <Route path="/orders" element={<RequireBuyer><Orders /></RequireBuyer>} />
+                        <Route path="/order-confirmed/:id" element={<RequireBuyer><OrderConfirmed /></RequireBuyer>} />
+                        <Route path="/orders/:id" element={<RequireBuyer><OrderDetail /></RequireBuyer>} />
+                        <Route path="/orders/:id/tracking" element={<RequireBuyer><OrderTrackingPage /></RequireBuyer>} />
+                        <Route path="/bookings" element={<RequireBuyer><Bookings /></RequireBuyer>} />
+                        {/* Shared: buyer or provider - booking.service.js#getBookingById enforces per-booking access */}
+                        <Route path="/bookings/:id" element={<RequireAuth><BookingDetail /></RequireAuth>} />
+                        <Route path="/terms" element={<TermsPage />} />
+                        <Route path="/legal/:slug" element={<LegalPage />} />
+                        <Route path="/status" element={<StatusPage />} />
+                        <Route path="/saved" element={<RequireBuyer><Saved /></RequireBuyer>} />
+                        <Route path="/disputes" element={<RequireBuyer><Disputes /></RequireBuyer>} />
+                        <Route path="/disputes/new" element={<RequireBuyer><NewDispute /></RequireBuyer>} />
+                        {/* Shared: buyer, seller, or admin - dispute.service.js enforces per-dispute access */}
+                        <Route path="/disputes/:id" element={<RequireAuth><DisputeDetail /></RequireAuth>} />
+
+                        <Route path="/returns" element={<RequireBuyer><Returns /></RequireBuyer>} />
+                        <Route path="/returns/new" element={<RequireBuyer><NewReturn /></RequireBuyer>} />
+                        {/* Shared: buyer, seller, or admin - return.service.js enforces per-return access */}
+                        <Route path="/returns/:id" element={<RequireAuth><ReturnDetail /></RequireAuth>} />
+
+                        <Route path="/account/kyc" element={<RequireBuyer><KycStatus /></RequireBuyer>} />
+                        <Route path="/account/wallet" element={<RequireBuyer><WalletPage /></RequireBuyer>} />
+                        <Route path="/search" element={<SearchResults />} />
+                        <Route path="/sell" element={<SellOnNexora />} />
+                        <Route path="/how-it-works" element={<HowItWorks />} />
+                        <Route path="/about" element={<About />} />
+                        <Route path="/contact" element={<Contact />} />
+                        <Route path="/guides" element={<Guides />} />
+                        <Route path="/guides/:slug" element={<GuideDetail />} />
+                        <Route path="/loyalty" element={<RequireAuth><Loyalty /></RequireAuth>} />
+                        <Route path="/group-buys" element={<GroupBuys />} />
+                        <Route path="/group-buys/:id" element={<GroupBuyDetail />} />
+                        <Route path="/affiliate" element={<RequireBuyer><Affiliate /></RequireBuyer>} />
+                        <Route path="/live-selling" element={<LiveSelling />} />
+
+                        <Route path="/assistant" element={<AssistantPage />} />
+                        <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
+                        <Route path="/messages/:id" element={<RequireAuth><ConversationThread /></RequireAuth>} />
+                        <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
+
+                        <Route path="/business-tools" element={<BusinessToolsPricing />} />
+
+                        <Route path="/business" element={<RequireSeller><BusinessToolsLayout /></RequireSeller>}>
+                            <Route index element={<Navigate to="/business/stock" replace />} />
+                            <Route path="stock" element={<StockLayout />}>
+                                <Route index element={<StockItems />} />
+                                <Route path="items/new" element={<StockItemForm />} />
+                                <Route path="items/:id" element={<StockItemForm />} />
+                                <Route path="movements" element={<StockMovements />} />
+                                <Route path="expenses" element={<StockExpenses />} />
+                                <Route path="reports" element={<StockReports />} />
+                                <Route path="import-export" element={<StockImportExport />} />
+                                <Route path="sell" element={<QuickSale />} />
+                                <Route path="sales" element={<SalesList />} />
+                                <Route path="sales/:id" element={<SaleDetail />} />
+                                <Route path="purchases" element={<PurchasesList />} />
+                                <Route path="purchases/new" element={<PurchaseNew />} />
+                                <Route path="purchases/:id" element={<PurchaseDetail />} />
+                                <Route path="customers" element={<StockCustomers />} />
+                                <Route path="suppliers" element={<StockSuppliers />} />
+                            </Route>
+                            <Route path="classic" element={<SellerBusinessTools />} />
+                            <Route path="plan" element={<SellerSubscription />} />
+                            <Route path="upgrade" element={<BusinessToolsUpgrade />} />
+                        </Route>
+
+                        <Route path="/seller" element={<RequireSeller><SellerLayout /></RequireSeller>}>
+                            <Route path="setup" element={<SellerSetup />} />
+                            <Route index element={<SellerOverview />} />
+                            <Route path="products" element={<SellerProducts />} />
+                            <Route path="products/new" element={<SellerProductEntry />} />
+                            <Route path="products/:id/edit" element={<SellerProductEntry />} />
+                            <Route path="services" element={<SellerServices />} />
+                            <Route path="services/new" element={<SellerServiceForm />} />
+                            <Route path="services/:id/edit" element={<SellerServiceForm />} />
+                            <Route path="availability" element={<SellerAvailability />} />
+                            <Route path="pricing" element={<SellerPricing />} />
+                            <Route path="bookings" element={<SellerBookings />} />
+                            <Route path="collections" element={<SellerCollections />} />
+                            <Route path="orders" element={<SellerOrders />} />
+                            <Route path="reviews" element={<SellerReviews />} />
+                            <Route path="service-reviews" element={<SellerServiceReviews />} />
+                            <Route path="delivery-team" element={<SellerDeliveryTeam />} />
+                            <Route path="store" element={<SellerStore />} />
+                            <Route path="analytics" element={<SellerAnalytics />} />
+                            <Route path="stock" element={<StockLayout />}>
+                                <Route index element={<StockItems />} />
+                                <Route path="items/new" element={<StockItemForm />} />
+                                <Route path="items/:id" element={<StockItemForm />} />
+                                <Route path="movements" element={<StockMovements />} />
+                                <Route path="expenses" element={<StockExpenses />} />
+                                <Route path="reports" element={<StockReports />} />
+                                <Route path="import-export" element={<StockImportExport />} />
+                                <Route path="sell" element={<QuickSale />} />
+                                <Route path="sales" element={<SalesList />} />
+                                <Route path="sales/:id" element={<SaleDetail />} />
+                                <Route path="purchases" element={<PurchasesList />} />
+                                <Route path="purchases/new" element={<PurchaseNew />} />
+                                <Route path="purchases/:id" element={<PurchaseDetail />} />
+                                <Route path="customers" element={<StockCustomers />} />
+                                <Route path="suppliers" element={<StockSuppliers />} />
+                            </Route>
+                            <Route path="pos" element={<SellerBusinessTools />} />
+                            <Route path="wallet" element={<SellerWallet />} />
+                            <Route path="promote" element={<SellerPromote />} />
+                            {/* sponsorship/featured-store are now tabs on the "Promote" hub
+                                above - these keep the old URLs working (bookmarks, old links)
+                                by redirecting into the matching tab instead of rendering
+                                their own separate page. department-sponsorship was retired as
+                                a product; its old URL lands on the hub's first tab. */}
+                            <Route path="sponsorship" element={<Navigate to="/seller/promote?tab=sponsorship" replace />} />
+                            <Route path="featured-store" element={<Navigate to="/seller/promote?tab=featured-store" replace />} />
+                            <Route path="department-sponsorship" element={<Navigate to="/seller/promote" replace />} />
+                            <Route path="subscription" element={<SellerSubscription />} />
+                            <Route path="verification" element={<SellerVerification />} />
+                            <Route path="disputes" element={<SellerDisputes />} />
+                            <Route path="returns" element={<SellerReturns />} />
+                            <Route path="tax-info" element={<SellerTaxInfo />} />
+                            <Route path="group-buys" element={<SellerGroupBuys />} />
+                            <Route path="live-selling" element={<SellerLiveSelling />} />
+                        </Route>
+
+                        <Route path="/delivery" element={<RequireDeliveryAgent><DeliveryLayout /></RequireDeliveryAgent>}>
+                            <Route index element={<DeliveryAvailable />} />
+                            <Route path="mine" element={<DeliveryMine />} />
+                            <Route path="earnings" element={<DeliveryEarnings />} />
+                            <Route path="ratings" element={<DeliveryRatings />} />
+                            <Route path="business" element={<DeliveryBusiness />} />
+                        </Route>
+
+                        <Route path="/admin" element={<RequireAdmin><AdminLayout /></RequireAdmin>}>
+                            <Route index element={<AdminDashboard />} />
+                            <Route path="dispatch" element={<AdminDispatch />} />
+                            <Route path="users" element={<AdminUsers />} />
+                            <Route path="users/map" element={<AdminUserMap />} />
+                            <Route path="deleted-accounts" element={<AdminDeletedAccounts />} />
+                            <Route path="sellers" element={<AdminSellers />} />
+                            <Route path="delivery-agents" element={<AdminDeliveryAgents />} />
+                            <Route path="products" element={<AdminProducts />} />
+                            <Route path="categories" element={<AdminCategories />} />
+                            <Route path="maintenance" element={<AdminMaintenance />} />
+                            <Route path="status-incidents" element={<AdminStatusIncidents />} />
+                            <Route path="service-categories" element={<AdminServiceCategories />} />
+                            <Route path="services" element={<AdminServices />} />
+                            <Route path="store-types" element={<AdminStoreTypes />} />
+                            <Route path="orders" element={<AdminOrders />} />
+                            <Route path="settings" element={<AdminSettings />} />
+                            <Route path="withdrawals" element={<AdminWithdrawals />} />
+                            <Route path="sponsorship" element={<AdminSponsorship />} />
+                            <Route path="subscriptions" element={<AdminSubscriptions />} />
+                            <Route path="featured-stores" element={<AdminFeaturedStores />} />
+                            <Route path="department-sponsorship" element={<Navigate to="/admin/sponsorship" replace />} />
+                            <Route path="account-verifications" element={<AdminAccountVerifications />} />
+                            <Route path="admins" element={<AdminManageAdmins />} />
+                            <Route path="fraud" element={<AdminFraud />} />
+                            <Route path="fraud-dashboard" element={<AdminFraudDashboard />} />
+                            <Route path="disputes" element={<AdminDisputes />} />
+                            <Route path="returns" element={<AdminReturns />} />
+                            <Route path="support" element={<AdminSupport />} />
+                            <Route path="efd" element={<AdminEfd />} />
+                            <Route path="pickup-points" element={<AdminPickupPoints />} />
+                            <Route path="content" element={<AdminContent />} />
+                            <Route path="audit-logs" element={<AdminAuditLogs />} />
+                            <Route path="data-reset" element={<AdminDataReset />} />
+                            <Route path="broadcast" element={<AdminBroadcast />} />
+                            <Route path="delivery-rates" element={<AdminDeliveryRates />} />
+                        </Route>
+
+                        <Route path="*" element={<NotFound />} />
+                        </Routes>
+                    </PageTransition>
+                </Suspense>
+            </main>
+
+            {!hideFooter && <Footer />}
+
+            {showNexoraAI && <NexoraAIDrawer />}
+            {!isAdminRoute && !isFeedRoute && !isThreadRoute && (
+                <FloatingActions>
+                    {showNexoraAI && <NexoraAIButton />}
+                    <SupportWidget />
+                </FloatingActions>
+            )}
+        </div>
+    );
+}
+
     
+   

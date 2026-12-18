@@ -12,6 +12,7 @@ export { default as CheckoutSteps } from "./CheckoutSteps";
 export { default as PasswordStrengthMeter } from "./PasswordStrengthMeter";
 export { default as Spinner } from "./Spinner";
 export { default as ProgressBar } from "./ProgressBar";
+export { default as PercentSpinner } from "./PercentSpinner";
 export { default as PulseBar } from "./PulseBar";
 export { default as FullScreenLoader } from "./FullScreenLoader";
 export { default as InfiniteScrollFooter } from "./InfiniteScrollFooter";

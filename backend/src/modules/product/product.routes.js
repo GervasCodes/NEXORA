@@ -132,11 +132,15 @@ router.put(
 // Phase 5: one gallery for photos and videos, uploaded straight to Cloudinary.
 const mediaController = require("./productMedia.controller");
 const { mediaSignValidation, mediaRegisterValidation, mediaOrderValidation } = require("./product.validator");
+const uploadProductMedia = require("../../middleware/uploadProductMedia.middleware");
+const mediaRelaySlots = limitConcurrency(MAX_CONCURRENT_VIDEO_UPLOADS * 2);
 const sellerMediaGuards = [authMiddleware, authorize("seller"), requireApprovedSeller, requireProductProvider];
 
 router.get("/:id/media", ...sellerMediaGuards, mediaController.list);
 router.post("/:id/media/sign", ...sellerMediaGuards, mediaSignValidation, mediaController.sign);
 router.post("/:id/media", ...sellerMediaGuards, mediaRegisterValidation, mediaController.register);
+// Fallback when the browser cannot reach Cloudinary directly: file goes through the API.
+router.post("/:id/media/upload", ...sellerMediaGuards, mediaRelaySlots, ...uploadProductMedia.single("file"), mediaSignValidation, mediaController.relay);
 router.put("/:id/media/order", ...sellerMediaGuards, mediaOrderValidation, mediaController.reorder);
 router.delete("/:id/media/:mediaId", ...sellerMediaGuards, mediaController.remove);
 

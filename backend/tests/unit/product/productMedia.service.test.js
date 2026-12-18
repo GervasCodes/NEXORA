@@ -41,7 +41,7 @@ describe("signUpload", () => {
         expect(out.params.folder).toBe("products/media/5/videos");
         expect(out.params.allowed_formats).toContain("mp4");
         expect(out.signature).toBe("sig");
-        expect(out.maxDurationS).toBe(60);
+        expect(out.maxDurationS).toBe(150);
     });
     it("refuses a different seller's product", async () => {
         await expect(svc.signUpload(2, 5, "image")).rejects.toMatchObject({ status: 404 });
@@ -79,9 +79,9 @@ describe("registerMedia", () => {
     it("deletes and rejects a too-long video", async () => {
         cloudinary.api.resource.mockResolvedValue({
             secure_url: `https://res.cloudinary.com/demo/video/upload/v1/${folder}/x.mp4`,
-            bytes: 1000, format: "mp4", duration: 120
+            bytes: 1000, format: "mp4", duration: 200
         });
-        await expect(svc.registerMedia(1, 5, { kind: "video", publicId: `${folder}/x` })).rejects.toThrow("at most 60 seconds");
+        await expect(svc.registerMedia(1, 5, { kind: "video", publicId: `${folder}/x` })).rejects.toThrow("at most 150 seconds");
         expect(deleteFromCloudinary).toHaveBeenCalled();
         expect(mediaRepository.insert).not.toHaveBeenCalled();
     });

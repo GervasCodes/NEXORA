@@ -9,6 +9,13 @@ Run first: `cd backend && node scripts/uploadDiagnostics.js --site https://<your
 - Chat attachments, profile and store images, KYC, dispute and delivery documents go to the API as multipart
   and pass multer, the content-signature check and (if `CLAMAV_HOST` is set) a ClamAV scan.
 
+## Automatic fallback (server relay)
+If the browser cannot reach Cloudinary (CSP not applied, ad-blocker, firewall, dropped connection, signer 5xx/503), the product
+photo/video is sent again through the API instead: `POST /products/:id/media/upload` (multipart: `kind`, `file`, optional `edits`).
+The server stores it on Cloudinary with its own credentials and records it exactly like a direct upload. Files that are too large,
+of the wrong type, or over the per-product cap are NOT relayed (they would fail the same way). Fixing the live CSP (below) is still
+recommended, because direct uploads are faster and use no server memory.
+
 ## Checklist when uploads fail
 1. **Live CSP.** Render Static Sites do NOT read `frontend/public/_headers`. In the browser Network tab open the HTML document and read
    `Content-Security-Policy`. `connect-src` must contain `https://api.cloudinary.com`. If not, paste the policy from

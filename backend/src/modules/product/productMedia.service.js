@@ -91,6 +91,49 @@ const scanUploaded = async (url, maxBytes, filename) => {
     if (infected) throw bad("The uploaded file failed a security scan and was rejected.", 400, "MALWARE");
 };
 
+// Fallback for Step 1 + 2 - the browser sends the file to US and we push it to
+// Cloudinary with the server SDK (the same credentials the profile-photo upload
+// already uses). Used automatically when the browser cannot reach Cloudinary.
+// The result is verified and recorded by registerMedia, exactly like a direct upload.
+exports.relayUpload = async (sellerId, productId, kind, file, edits) => {
+    if (kind !== "image" && kind !== "video") throw bad("kind must be image or video");
+    if (!file || !file.buffer) throw bad("No file was uploaded");
+    await assertOwnsProduct(sellerId, productId);
+
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_SECRET) {
+        throw bad("Media upload is not configured on this server", 503, "DIRECT_UPLOAD_UNAVAILABLE");
+    }
+    if (!String(file.mimetype || "").startsWith(`${kind}/`)) throw bad("That file type is not allowed.", 415, "UPLOAD_BAD_TYPE");
+    const maxBytes = kind === "image" ? limits.MAX_IMAGE_BYTES : limits.MAX_VIDEO_BYTES;
+    if (file.size > maxBytes) {
+        throw bad(`File is too large (max ${Math.round(maxBytes / 1048576)} MB).`, 413, "UPLOAD_TOO_LARGE");
+    }
+
+    const counts = await mediaRepository.countByKind(productId);
+    const cap = kind === "image" ? limits.MAX_IMAGES_PER_PRODUCT : limits.MAX_VIDEOS_PER_PRODUCT;
+    if (counts[kind] >= cap) throw bad(`A product can have at most ${cap} ${kind === "image" ? "photos" : "videos"}`);
+
+    let result;
+    try {
+        result = await new Promise((resolve, reject) => {
+            const stream = cloudinary.uploader.upload_stream(
+                {
+                    folder: folderFor(productId, kind),
+                    resource_type: kind,
+                    allowed_formats: (kind === "image" ? IMAGE_FORMATS : VIDEO_FORMATS).join(",")
+                },
+                (error, uploaded) => (error ? reject(error) : resolve(uploaded))
+            );
+            stream.end(file.buffer);
+        });
+    } catch (err) {
+        logger.error({ err: err.message, productId, kind }, "relay upload to Cloudinary failed");
+        throw bad("We could not store that file right now. Please try again.", 502);
+    }
+
+    return exports.registerMedia(sellerId, productId, { kind, publicId: result.public_id, edits });
+};
+
 // Step 2 - after the browser finished uploading, the server verifies what is
 // ACTUALLY on Cloudinary (never trusting client-reported numbers) and records it.
 exports.registerMedia = async (sellerId, productId, { kind, publicId, edits }) => {
@@ -276,3 +319,4 @@ exports.deleteMedia = async (sellerId, productId, mediaId) => {
     if (publicId) deleteFromCloudinary(`https://res.cloudinary.com/x/${item.kind}/upload/${publicId}`, item.kind);
     await cache.bumpVersion(CACHE_NAMESPACE);
 };
+

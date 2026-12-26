@@ -18,7 +18,7 @@ export const kindOf = (file) => {
 
 export const defaultEdits = (kind) =>
     kind === "image"
-        ? { aspect: "original", rotate: 0, brightness: 0, contrast: 0, saturation: 0, filter: "none", panX: 0, panY: 0, zoom: 1 }
+        ? { aspect: "original", rotate: 0, brightness: 0, contrast: 0, saturation: 0, warmth: 0, filter: "none", flipH: false, flipV: false, auto: false, panX: 0, panY: 0, zoom: 1 }
         : { trimStart: 0, trimEnd: null, mute: false, coverTime: 0 };
 
 const count = (items, kind) => items.filter((i) => i.kind === kind).length;

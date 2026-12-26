@@ -26,7 +26,9 @@
 //
 // See docs/SCALABILITY_REPORT.md (Phase 4) for the full design and why
 // this approach was chosen over an app-level mutex or a jobs table.
-const { lockPool: pool } = require("../config/db");
+const db = require("../config/db");
+const pool = db.lockPool;
+const isPostgres = db.dialect === "postgres";
 const logger = require("./logger");
 
 // Acquires named lock `lockName`, runs `fn`, then always releases -
@@ -43,6 +45,34 @@ const logger = require("./logger");
 // tick) - callers should treat the latter as a normal, silent skip.
 exports.withLock = async (lockName, fn, { waitSeconds = 0 } = {}) => {
     const conn = await pool.getConnection();
+
+    if (isPostgres) {
+        // PostgreSQL: session-level advisory locks. pg_try_advisory_lock never blocks, so
+        // waiting is a short poll until the deadline (waitSeconds = 0 -> try once).
+        const deadline = Date.now() + waitSeconds * 1000;
+        try {
+            let got = false;
+            for (;;) {
+                const [[row]] = await conn.query("SELECT pg_try_advisory_lock(hashtextextended(?, 0)) AS acquired", [lockName]);
+                got = row.acquired === true || row.acquired === 1;
+                if (got || Date.now() >= deadline) break;
+                await new Promise((r) => setTimeout(r, 250));
+            }
+            if (!got) return { acquired: false };
+            try {
+                const result = await fn();
+                return { acquired: true, result };
+            } finally {
+                try {
+                    await conn.query("SELECT pg_advisory_unlock(hashtextextended(?, 0))", [lockName]);
+                } catch (releaseError) {
+                    logger.warn({ err: releaseError, lockName }, "[dbLock] advisory unlock failed");
+                }
+            }
+        } finally {
+            conn.release();
+        }
+    }
 
     try {
         const [[row]] = await conn.query(

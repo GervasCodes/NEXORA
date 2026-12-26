@@ -216,6 +216,15 @@ let cachedTableNames = null;
 // is covered automatically. Foreign key checks are switched off on one
 // dedicated connection for the clear, so no table ordering is needed.
 exports.resetTables = async () => {
+    if (db.dialect === "postgres") {
+        // PostgreSQL: one TRUNCATE ... CASCADE over every non-seeded table (no FK-check toggle exists).
+        if (!cachedTableNames) {
+            const [rows] = await db.query("SELECT table_name AS name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'");
+            cachedTableNames = rows.map((row) => row.name).filter((name) => name && !MIGRATION_SEEDED_TABLES.has(name));
+        }
+        await db.query(`TRUNCATE ${cachedTableNames.map((t) => `"${t}"`).join(", ")} RESTART IDENTITY CASCADE`);
+        return;
+    }
     if (!cachedTableNames) {
         const [rows] = await db.query(
             "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"

@@ -6,6 +6,10 @@
   "scripts": {
     "migrate": "node migrate.js",
     "migrate:status": "node migrate.js --status",
+    "migrate:pg": "node postgres/migrate.js",
+    "migrate:pg:status": "node postgres/migrate.js --status",
+    "to-postgres": "node postgres/mysql-to-postgres.js",
+    "backup:pg": "node postgres/backup.js",
     "seed": "node seed.js",
     "setup:test-db": "node setup-test-db.js",
     "backup": "node backup.js",
@@ -17,7 +21,8 @@
     "bcrypt": "^6.0.0",
     "dotenv": "^17.4.2",
     "mysql2": "^3.22.5",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "pg-copy-streams": "^6.0.6"
   },
   "allowScripts": {
     "bcrypt@6.0.0": true

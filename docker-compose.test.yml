@@ -33,3 +33,26 @@ services:
       # No named volume - this database is rebuilt from migrations every
       # run and should never persist real data between test runs.
       - /var/lib/mysql
+
+  # Disposable PostgreSQL for the same suite run against the PostgreSQL adapter:
+  #   docker compose -f docker-compose.test.yml up -d
+  #   npm --prefix backend run db:migrate                  (builds the MySQL test schema)
+  #   MYSQL_URL=mysql://test:test@localhost:3306/nexora_test \
+  #   POSTGRES_URL=postgres://test:test@localhost:5433/nexora_test node database/postgres/mysql-to-postgres.js --drop
+  #   DB_PORT=5433 npm --prefix backend run test:db:pg
+  postgres-test:
+    image: postgres:16
+    restart: "no"
+    environment:
+      POSTGRES_DB: nexora_test
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d nexora_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    tmpfs:
+      - /var/lib/postgresql/data

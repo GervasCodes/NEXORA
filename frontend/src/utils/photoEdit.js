@@ -42,14 +42,40 @@ export function fitOutput(w, h, maxEdge) {
     return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
 }
 
-// Brightness/contrast/saturation (-100..100 each) plus an optional filter
-// preset, applied in place to RGBA pixel data.
+// "Auto enhance": stretches the tones so the darkest 0.5% becomes black and
+// the brightest 0.5% white. Flat or already full-range photos are left alone.
+export function autoLevels(data) {
+    const hist = new Array(256).fill(0);
+    let total = 0;
+    for (let i = 0; i < data.length; i += 4) {
+        hist[Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2])] += 1;
+        total += 1;
+    }
+    const cut = total * 0.005;
+    let lo = 0;
+    let hi = 255;
+    for (let seen = 0; lo < 255 && seen + hist[lo] <= cut; lo += 1) seen += hist[lo];
+    for (let seen = 0; hi > 0 && seen + hist[hi] <= cut; hi -= 1) seen += hist[hi];
+    if (hi - lo < 16 || (lo === 0 && hi === 255)) return data;
+    const scale = 255 / (hi - lo);
+    for (let i = 0; i < data.length; i += 4) {
+        data[i] = clamp((data[i] - lo) * scale, 0, 255);
+        data[i + 1] = clamp((data[i + 1] - lo) * scale, 0, 255);
+        data[i + 2] = clamp((data[i + 2] - lo) * scale, 0, 255);
+    }
+    return data;
+}
+
+// Brightness/contrast/saturation/warmth (-100..100 each) plus an optional
+// filter preset, applied in place to RGBA pixel data.
 export function applyAdjustments(data, edits) {
     const preset = FILTER_PRESETS[edits.filter] || FILTER_PRESETS.none;
     const brightness = clamp((edits.brightness || 0) + preset.brightness, -100, 100);
     const contrast = clamp((edits.contrast || 0) + preset.contrast, -100, 100);
     const saturation = clamp((edits.saturation || 0) + preset.saturation, -100, 100);
-    if (!brightness && !contrast && !saturation && !preset.tint) return data;
+    const warmth = clamp(edits.warmth || 0, -100, 100);
+    if (edits.auto) autoLevels(data);
+    if (!brightness && !contrast && !saturation && !warmth && !preset.tint) return data;
 
     const add = brightness * 2.55;
     const cf = (259 * (contrast * 2.55 + 255)) / (255 * (259 - contrast * 2.55));
@@ -57,9 +83,9 @@ export function applyAdjustments(data, edits) {
     const tint = preset.tint;
 
     for (let i = 0; i < data.length; i += 4) {
-        let r = data[i] + add;
+        let r = data[i] + add + warmth * 0.4;
         let g = data[i + 1] + add;
-        let b = data[i + 2] + add;
+        let b = data[i + 2] + add - warmth * 0.4;
         r = cf * (r - 128) + 128;
         g = cf * (g - 128) + 128;
         b = cf * (b - 128) + 128;
@@ -116,6 +142,8 @@ export async function renderPhoto(file, edits, { maxEdge = 1600, quality = 0.85 
     rotated.height = rh;
     const rctx = rotated.getContext("2d");
     rctx.translate(rw / 2, rh / 2);
+    // Flips apply to what the seller sees, i.e. after rotation.
+    rctx.scale(edits.flipH ? -1 : 1, edits.flipV ? -1 : 1);
     rctx.rotate((rotate * Math.PI) / 180);
     rctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
     bitmap.close?.();
@@ -151,5 +179,5 @@ export const isEdited = (edits) =>
     Boolean(edits) &&
     Boolean(
         edits.aspect !== "original" || edits.rotate || edits.brightness || edits.contrast ||
-        edits.saturation || (edits.filter && edits.filter !== "none") || (edits.zoom && edits.zoom !== 1)
+        edits.saturation || edits.warmth || edits.flipH || edits.flipV || edits.auto || (edits.filter && edits.filter !== "none") || (edits.zoom && edits.zoom !== 1)
     );

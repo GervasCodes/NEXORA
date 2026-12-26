@@ -19,6 +19,11 @@ const bcrypt = require("bcrypt");
 const mysql = require("mysql2/promise");
 require("dotenv").config({ path: path.join(__dirname, "..", "backend", ".env") });
 
+if ((process.env.DB_CLIENT || "mysql").toLowerCase() === "postgres") {
+    console.error("DB_CLIENT=postgres: seed.js is the MySQL seeder. A database migrated from MySQL already contains your data; for an empty PostgreSQL database load database/postgres/schema.pg.sql and then seed through the app/admin tools.");
+    process.exit(1);
+}
+
 const CATEGORIES = [
     { name: "Phones & Electronics", slug: "phones-electronics", description: "Phones, computers, and accessories", display_order: 1 },
     { name: "Fashion & Beauty", slug: "fashion-beauty", description: "Clothing, shoes, accessories, and personal care", display_order: 2 },

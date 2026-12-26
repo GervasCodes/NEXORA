@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import useObjectUrl from "./useObjectUrl";
+import PercentSpinner from "../ui/PercentSpinner";
 import { MAX_IMAGES_PER_PRODUCT, MAX_VIDEOS_PER_PRODUCT } from "../../utils/mediaLimits";
 
 const ACCEPT = "image/*,video/*,.heic,.heif,.avif";
@@ -43,8 +44,8 @@ function Thumb({ item, index, total, isCover, dispatch, onEdit, dragState }) {
                     <span className="absolute bottom-1 left-1 text-[11px] bg-abyss/70 text-frost rounded px-1.5">▶ {t("wizard.video")}</span>
                 )}
                 {item.status === "uploading" && (
-                    <div className="absolute inset-x-0 bottom-0 h-1.5 bg-abyss/40" role="progressbar" aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={100}>
-                        <div className="h-full bg-teal" style={{ width: `${item.progress}%` }} />
+                    <div className="absolute inset-0 flex items-center justify-center bg-abyss/55">
+                        <PercentSpinner value={item.progress} size="md" tone="frost" label={t("upload.progress")} />
                     </div>
                 )}
                 {item.status === "done" && <span className="absolute top-1 right-1 text-[11px] bg-teal text-white rounded-full px-1.5" aria-label={t("wizard.uploaded")}>✓</span>}

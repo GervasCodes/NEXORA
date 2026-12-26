@@ -1350,12 +1350,12 @@ exports.findHistoricalOrderVolumeByZoneHour = async (windowDays) => {
 
 exports.findHistoricalOfferedAgentsByZoneHour = async (windowDays) => {
     const [rows] = await db.query(
-        `SELECT o.shipping_region AS zone, HOUR(do.offered_at) AS hour_bucket,
-                COUNT(DISTINCT do.agent_id) AS agent_count
-        FROM delivery_offers do
-        JOIN orders o ON o.id = do.order_id
-        WHERE do.offered_at >= NOW() - INTERVAL ? DAY
-        GROUP BY o.shipping_region, HOUR(do.offered_at)`,
+        `SELECT o.shipping_region AS zone, HOUR(dof.offered_at) AS hour_bucket,
+                COUNT(DISTINCT dof.agent_id) AS agent_count
+        FROM delivery_offers dof
+        JOIN orders o ON o.id = dof.order_id
+        WHERE dof.offered_at >= NOW() - INTERVAL ? DAY
+        GROUP BY o.shipping_region, HOUR(dof.offered_at)`,
         [windowDays]
     );
     return rows;

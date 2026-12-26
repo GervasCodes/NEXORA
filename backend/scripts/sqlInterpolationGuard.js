@@ -23,7 +23,9 @@ const SQL = /\b(SELECT\s|INSERT\s+INTO|UPDATE\s+\w|DELETE\s+FROM|\sFROM\s|\sWHER
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) return walk(full);
+    // pgCompat is the MySQL->PostgreSQL translator: it rewrites SQL text that is already in the repositories
+    // (reviewed here) and builds identifiers only from catalog data, never from request input.
+    if (e.isDirectory()) return e.name === "pgCompat" ? [] : walk(full);
     return e.name.endsWith(".js") ? [full] : [];
 });
 

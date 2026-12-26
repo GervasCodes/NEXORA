@@ -55,7 +55,7 @@ describe("low-stock alerts", () => {
         script([]);
         await alerts.run();
         const del = db.query.mock.calls[0][0];
-        expect(del).toMatch(/DELETE st FROM stock_low_alert_state/);
+        expect(del).toMatch(/DELETE FROM stock_low_alert_state/);
         expect(del).toMatch(/> si\.reorder_level/);
     });
 

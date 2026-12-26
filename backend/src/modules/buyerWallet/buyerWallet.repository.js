@@ -112,7 +112,7 @@ exports.findBalanceDrift = async () => {
         FROM buyer_wallets bw
         JOIN buyer_wallet_transactions bwt ON bwt.buyer_id = bw.buyer_id
         GROUP BY bw.buyer_id, bw.balance
-        HAVING ABS(bw.balance - computed_balance) > 0.01`
+        HAVING ABS(bw.balance - COALESCE(SUM(CASE WHEN bwt.type = 'credit' THEN bwt.amount ELSE -bwt.amount END), 0)) > 0.01`
     );
     return rows;
 };

@@ -1,0 +1,51 @@
+name: Migrate MySQL to PostgreSQL
+
+# Manual workflow (Actions tab -> "Migrate MySQL to PostgreSQL" -> Run workflow). Works from a phone.
+# It READS the live MySQL database and WRITES a PostgreSQL database; MySQL is never modified.
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   MYSQL_URL     mysql://USER:PASSWORD@HOST:PORT/DBNAME?ssl-mode=REQUIRED     (Aiven MySQL "Service URI")
+#   POSTGRES_URL  postgres://USER:PASSWORD@HOST:PORT/DBNAME?sslmode=require    (Aiven PostgreSQL "Service URI")
+# Optional secrets: MYSQL_CA / POSTGRES_CA (CA certificate text) to verify TLS instead of just encrypting.
+# Aiven must accept connections from GitHub's runners (the default "allow all" IP filter does).
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run = only check connections and print the plan; migrate = copy everything; verify = compare MySQL and PostgreSQL again"
+        type: choice
+        default: dry-run
+        options: [dry-run, migrate, verify]
+      drop_target:
+        description: "migrate only: empty the PostgreSQL target schema first (needed when it already has tables - e.g. a repeat run). Never touches MySQL."
+        type: boolean
+        default: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install migration tool
+        working-directory: database
+        run: npm ci
+      - name: Run
+        working-directory: database
+        env:
+          MYSQL_URL: ${{ secrets.MYSQL_URL }}
+          POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+          MYSQL_CA: ${{ secrets.MYSQL_CA }}
+          POSTGRES_CA: ${{ secrets.POSTGRES_CA }}
+          MODE: ${{ inputs.mode }}
+          DROP: ${{ inputs.drop_target }}
+        run: |
+          if [ -z "$MYSQL_URL" ] || [ -z "$POSTGRES_URL" ]; then echo "::error::Add the MYSQL_URL and POSTGRES_URL repository secrets first"; exit 1; fi
+          case "$MODE" in
+            dry-run) node postgres/mysql-to-postgres.js --dry-run ;;
+            verify)  node postgres/mysql-to-postgres.js --verify-only ;;
+            migrate) if [ "$DROP" = "true" ]; then node postgres/mysql-to-postgres.js --drop; else node postgres/mysql-to-postgres.js; fi ;;
+          esac

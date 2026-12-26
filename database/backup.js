@@ -30,6 +30,11 @@ const { execFileSync } = require("child_process");
 
 require("dotenv").config({ path: path.join(__dirname, "..", "backend", ".env") });
 
+if ((process.env.DB_CLIENT || "mysql").toLowerCase() === "postgres") {
+    console.error("DB_CLIENT=postgres: this is the MySQL tool. Use the PostgreSQL one in database/postgres/ (npm run backup:pg).");
+    process.exit(1);
+}
+
 const args = process.argv.slice(2);
 const outFlagIndex = args.indexOf("--out");
 const outDir = outFlagIndex !== -1 && args[outFlagIndex + 1]

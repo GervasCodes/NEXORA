@@ -23,11 +23,11 @@
 // unconditionally (anything read-after-write in the same request, e.g.
 // re-reading a row just inserted/updated).
 const fs = require("fs");
-const mysql = require("mysql2/promise");
 const logger = require("../utils/logger").child({ module: "db-read-pool" });
 const Sentry = require("./sentry");
 
 const primaryPool = require("./db");
+const mysql = primaryPool.dialect === "postgres" ? null : require("mysql2/promise");
 
 const buildSslConfig = () => {
     if (process.env.DB_READ_SSL_CA_PATH) {
@@ -55,7 +55,12 @@ const buildSslConfig = () => {
 
 let pool;
 
-if (process.env.DB_READ_HOST) {
+if (primaryPool.dialect === "postgres") {
+    // PostgreSQL: a read replica is used only when DB_READ_HOST is set, otherwise the primary.
+    pool = process.env.DB_READ_HOST
+        ? require("./pgCompat/fromEnv").poolFromEnv({ prefix: "DB_READ", limitVar: "DB_READ_POOL_CONNECTION_LIMIT" })
+        : primaryPool;
+} else if (process.env.DB_READ_HOST) {
     pool = mysql.createPool({
         host: process.env.DB_READ_HOST,
         port: process.env.DB_READ_PORT || process.env.DB_PORT,

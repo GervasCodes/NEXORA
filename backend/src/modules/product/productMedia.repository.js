@@ -131,10 +131,10 @@ exports.syncFromLegacy = async (productId) => {
         [productId]
     );
     await db.query(
-        `DELETE pm FROM product_media pm
-         LEFT JOIN product_images pi ON pm.kind = 'image' AND pi.id = pm.legacy_id
-         LEFT JOIN product_videos pv ON pm.kind = 'video' AND pv.id = pm.legacy_id
-         WHERE pm.product_id = ? AND pm.legacy_id IS NOT NULL AND pi.id IS NULL AND pv.id IS NULL`,
+        `DELETE FROM product_media
+         WHERE product_id = ? AND legacy_id IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM product_images pi WHERE product_media.kind = 'image' AND pi.id = product_media.legacy_id)
+           AND NOT EXISTS (SELECT 1 FROM product_videos pv WHERE product_media.kind = 'video' AND pv.id = product_media.legacy_id)`,
         [productId]
     );
 };

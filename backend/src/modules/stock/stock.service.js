@@ -478,14 +478,16 @@ exports.listMovements = async (sellerId, query) => {
 // something changed stock without writing to the ledger.
 exports.reconcile = async (sellerId) => {
     const [rows] = await db.query(
-        `SELECT si.id, si.name,
-                CASE WHEN si.source = 'nexora' AND si.product_id IS NOT NULL THEN COALESCE(v.stock, p.stock) ELSE si.stock END AS live_stock,
-                (SELECT m.stock_after FROM stock_movements m WHERE m.stock_item_id = si.id ORDER BY m.id DESC LIMIT 1) AS ledger_stock
-         FROM stock_items si
-         LEFT JOIN products p ON p.id = si.product_id
-         LEFT JOIN product_variants v ON v.id = si.variant_id
-         WHERE si.seller_id = ?
-         HAVING ledger_stock IS NOT NULL AND live_stock <> ledger_stock
+        `SELECT x.id, x.name, x.live_stock, x.ledger_stock FROM (
+             SELECT si.id, si.name,
+                    CASE WHEN si.source = 'nexora' AND si.product_id IS NOT NULL THEN COALESCE(v.stock, p.stock) ELSE si.stock END AS live_stock,
+                    (SELECT m.stock_after FROM stock_movements m WHERE m.stock_item_id = si.id ORDER BY m.id DESC LIMIT 1) AS ledger_stock
+             FROM stock_items si
+             LEFT JOIN products p ON p.id = si.product_id
+             LEFT JOIN product_variants v ON v.id = si.variant_id
+             WHERE si.seller_id = ?
+         ) x
+         WHERE x.ledger_stock IS NOT NULL AND x.live_stock <> x.ledger_stock
          LIMIT 200`,
         [sellerId]
     );

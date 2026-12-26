@@ -21,6 +21,11 @@ const path = require("path");
 const mysql = require("mysql2/promise");
 require("dotenv").config({ path: path.join(__dirname, "..", "backend", ".env") });
 
+if ((process.env.DB_CLIENT || "mysql").toLowerCase() === "postgres") {
+    console.error("DB_CLIENT=postgres: this is the MySQL tool. Use the PostgreSQL one in database/postgres/ (npm run migrate:pg).");
+    process.exit(1);
+}
+
 const MIGRATIONS_DIR = path.join(__dirname, "migrations");
 
 // Same SSL handling as backend/src/config/db.js - see the comment there.

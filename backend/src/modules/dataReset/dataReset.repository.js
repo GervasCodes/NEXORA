@@ -261,9 +261,8 @@ exports.deleteBookingTree = async (connection, bookingIds) => {
 exports.deleteSellerReviews = (connection, sellerId, { testOnly }) =>
     connection
         .query(
-            `DELETE r FROM reviews r
-            JOIN products p ON p.id = r.product_id
-            WHERE p.seller_id = ?${testOnly ? " AND r.is_test = TRUE" : ""}`,
+            `DELETE FROM reviews
+            WHERE product_id IN (SELECT p.id FROM products p WHERE p.seller_id = ?)${testOnly ? " AND is_test = TRUE" : ""}`,
             [sellerId]
         )
         .then(([result]) => result.affectedRows || 0);

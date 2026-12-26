@@ -22,6 +22,11 @@ export default function PhotoEditor({ item, onChange, onClose }) {
     const edits = { ...defaultEdits("image"), ...item.edits };
     const [preview, setPreview] = useState(null);
     const [failed, setFailed] = useState(false);
+    const [history, setHistory] = useState([]);
+    const [showOriginal, setShowOriginal] = useState(false);
+    const lastChange = useRef({ key: "", at: 0 });
+    // What the preview draws: the current edits, or the untouched photo.
+    const shown = showOriginal ? defaultEdits("image") : edits;
     const timer = useRef(null);
 
     useEffect(() => {
@@ -31,7 +36,7 @@ export default function PhotoEditor({ item, onChange, onClose }) {
         let objectUrl;
         timer.current = setTimeout(async () => {
             try {
-                const file = await renderPhoto(item.file, edits, { maxEdge: 640, quality: 0.8 });
+                const file = await renderPhoto(item.file, shown, { maxEdge: 640, quality: 0.8 });
                 if (cancelled) return;
                 objectUrl = URL.createObjectURL(file);
                 setPreview((old) => { if (old) URL.revokeObjectURL(old); return objectUrl; });
@@ -42,11 +47,28 @@ export default function PhotoEditor({ item, onChange, onClose }) {
         }, 120);
         return () => { cancelled = true; clearTimeout(timer.current); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [item.file, item.undecodable, JSON.stringify(edits)]);
+    }, [item.file, item.undecodable, JSON.stringify(shown)]);
 
     useEffect(() => () => { setPreview((old) => { if (old) URL.revokeObjectURL(old); return null; }); }, []);
 
-    const set = (patch) => onChange(patch);
+    // One undo step per control: dragging a slider counts once, not per pixel.
+    const set = (patch) => {
+        const key = Object.keys(patch).sort().join(",");
+        const now = Date.now();
+        const sameDrag = key === lastChange.current.key && now - lastChange.current.at < 800;
+        lastChange.current = { key, at: now };
+        if (!sameDrag) setHistory((h) => [...h.slice(-29), edits]);
+        setShowOriginal(false);
+        onChange(patch);
+    };
+
+    const undo = () => {
+        const previous = history[history.length - 1];
+        if (!previous) return;
+        setHistory(history.slice(0, -1));
+        lastChange.current = { key: "", at: 0 };
+        onChange(previous);
+    };
 
     if (item.undecodable || failed) {
         return (
@@ -62,10 +84,21 @@ export default function PhotoEditor({ item, onChange, onClose }) {
         <section aria-labelledby="photo-editor-title" className="border border-line rounded-lg p-4">
             <h3 id="photo-editor-title" className="font-display text-lg mb-3">{t("wizard.editPhoto")}</h3>
             <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
-                <div className="bg-line/30 rounded-md flex items-center justify-center min-h-[240px] p-2">
-                    {preview
-                        ? <img src={preview} alt={t("wizard.previewAlt")} className="max-h-[420px] max-w-full rounded" />
-                        : <p className="text-sm text-ash" role="status">{t("wizard.rendering")}</p>}
+                <div>
+                    <div className="bg-line/30 rounded-md flex items-center justify-center min-h-[240px] p-2">
+                        {preview
+                            ? <img src={preview} alt={t("wizard.previewAlt")} className="max-h-[420px] max-w-full rounded" />
+                            : <p className="text-sm text-ash" role="status">{t("wizard.rendering")}</p>}
+                    </div>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                        <button type="button" className={BTN} onClick={undo} disabled={history.length === 0}>{t("wizard.undo")}</button>
+                        <button type="button" aria-pressed={showOriginal} className={`${BTN} ${showOriginal ? "bg-teal/10 border-teal text-teal" : ""}`} onClick={() => setShowOriginal((v) => !v)}>
+                            {t("wizard.showOriginal")}
+                        </button>
+                        <button type="button" aria-pressed={edits.auto} className={`${BTN} ${edits.auto ? "bg-teal/10 border-teal text-teal" : ""}`} onClick={() => set({ auto: !edits.auto })}>
+                            {t("wizard.autoEnhance")}
+                        </button>
+                    </div>
                 </div>
                 <div>
                     <fieldset className="mb-4">
@@ -90,10 +123,13 @@ export default function PhotoEditor({ item, onChange, onClose }) {
                     <div className="flex gap-2 mb-4">
                         <button type="button" className={BTN} onClick={() => set({ rotate: (edits.rotate + 270) % 360 })} aria-label={t("wizard.rotateLeft")}>⟲</button>
                         <button type="button" className={BTN} onClick={() => set({ rotate: (edits.rotate + 90) % 360 })} aria-label={t("wizard.rotateRight")}>⟳</button>
+                        <button type="button" aria-pressed={edits.flipH} className={`${BTN} ${edits.flipH ? "bg-teal/10 border-teal text-teal" : ""}`} onClick={() => set({ flipH: !edits.flipH })} aria-label={t("wizard.flipH")}>⇋</button>
+                        <button type="button" aria-pressed={edits.flipV} className={`${BTN} ${edits.flipV ? "bg-teal/10 border-teal text-teal" : ""}`} onClick={() => set({ flipV: !edits.flipV })} aria-label={t("wizard.flipV")}>⇅</button>
                     </div>
                     <Slider id="pe-bright" label={t("wizard.brightness")} value={edits.brightness} min={-100} max={100} onChange={(v) => set({ brightness: v })} />
                     <Slider id="pe-contrast" label={t("wizard.contrast")} value={edits.contrast} min={-100} max={100} onChange={(v) => set({ contrast: v })} />
                     <Slider id="pe-sat" label={t("wizard.saturation")} value={edits.saturation} min={-100} max={100} onChange={(v) => set({ saturation: v })} />
+                    <Slider id="pe-warm" label={t("wizard.warmth")} value={edits.warmth} min={-100} max={100} onChange={(v) => set({ warmth: v })} />
                     <fieldset className="mb-4">
                         <legend className="text-sm mb-1">{t("wizard.filters")}</legend>
                         <div className="flex flex-wrap gap-2" role="radiogroup">

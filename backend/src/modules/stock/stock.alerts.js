@@ -63,11 +63,13 @@ const LIVE_STOCK = "COALESCE(v.stock, p.stock, si.stock)";
 exports.run = async () => {
     // Recovered items first, so an item that dipped, recovered and dipped again is alerted again.
     await db.query(
-        `DELETE st FROM stock_low_alert_state st
-         JOIN stock_items si ON si.id = st.stock_item_id
-         LEFT JOIN products p ON p.id = si.product_id
-         LEFT JOIN product_variants v ON v.id = si.variant_id
-         WHERE si.is_archived = 1 OR si.reorder_level <= 0 OR ${LIVE_STOCK} > si.reorder_level`
+        `DELETE FROM stock_low_alert_state
+         WHERE stock_item_id IN (
+             SELECT si.id FROM stock_items si
+             LEFT JOIN products p ON p.id = si.product_id
+             LEFT JOIN product_variants v ON v.id = si.variant_id
+             WHERE si.is_archived = 1 OR si.reorder_level <= 0 OR ${LIVE_STOCK} > si.reorder_level
+         )`
     );
 
     const [rows] = await db.query(

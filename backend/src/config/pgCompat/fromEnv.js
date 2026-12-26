@@ -17,7 +17,7 @@ function sslFromEnv(prefix) {
     return undefined;
 }
 
-function poolFromEnv({ prefix = "DB", limitVar = "DB_POOL_CONNECTION_LIMIT", defaultLimit = 30, withGuards = true } = {}) {
+function poolFromEnv({ prefix = "DB", limitVar = "DB_POOL_CONNECTION_LIMIT", defaultLimit, withGuards = true } = {}) {
     return createPgPool({
         host: process.env[`${prefix}_HOST`],
         port: process.env[`${prefix}_PORT`] || (prefix !== "DB" ? process.env.DB_PORT : undefined),
@@ -25,7 +25,9 @@ function poolFromEnv({ prefix = "DB", limitVar = "DB_POOL_CONNECTION_LIMIT", def
         password: process.env[`${prefix}_PASSWORD`] || process.env.DB_PASSWORD,
         database: process.env[`${prefix}_NAME`] || process.env.DB_NAME,
         ssl: sslFromEnv(prefix),
-        max: parseInt(process.env[limitVar], 10) || defaultLimit,
+        // Small managed plans allow very few connections (Aiven free: 20). Extra queries
+        // wait in the pool instead of failing with "too many connections".
+        max: parseInt(process.env[limitVar], 10) || defaultLimit || (limitVar === "DB_LOCK_POOL_LIMIT" ? 3 : 8),
         connectionTimeoutMillis: parseInt(process.env.DB_CONNECT_TIMEOUT_MS, 10) || 10000,
         statementTimeoutMs: withGuards ? parseInt(process.env.DB_MAX_EXECUTION_MS, 10) || 30000 : 0,
         lockTimeoutS: withGuards ? parseInt(process.env.DB_LOCK_WAIT_TIMEOUT_S, 10) || 20 : 0,

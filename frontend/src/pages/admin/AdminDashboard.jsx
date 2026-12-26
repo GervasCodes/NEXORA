@@ -10,6 +10,8 @@ import PageLoader from "../../components/PageLoader";
 import NexoraAdminInsights from "../../components/ai/NexoraAdminInsights";
 import PageMeta from "../../components/PageMeta";
 import CollapsibleSection from "../../components/CollapsibleSection";
+import { WelcomeBanner, TrendCard, GoalRing, BarsCard, ShareCard } from "../../components/dashboard/DashboardCards";
+import { useAuth } from "../../context/AuthContext";
 
 // Queue counts drive the health strip. Keys match /admin/queue-counts, which
 // is also what the side navigation badges read.
@@ -39,6 +41,7 @@ const isoDay = (d) => d.toLocaleDateString("en-CA");
 
 export default function AdminDashboard() {
     const { socket } = useSocket();
+    const { user } = useAuth();
     const [stats, setStats] = useState(null);
     const [analytics, setAnalytics] = useState(null);
     const [servicesAnalytics, setServicesAnalytics] = useState(null);
@@ -323,34 +326,73 @@ export default function AdminDashboard() {
 
             {activeTab === "overview" && (
                 <>
-                    <NexoraAdminInsights />
+                    <WelcomeBanner
+                        title={user?.first_name ? `Welcome back, ${user.first_name}` : "Welcome back"}
+                        text={`${stats.orders.pending} pending orders${businessMetrics ? ` and ${formatMoney(businessMetrics.gmv.today)} GMV today` : ""}`}
+                        actionLabel="View analytics"
+                        onAction={() => setActiveTab("sales")}
+                    />
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4 mb-10">
-                        <Stat label="Buyers" value={stats.users.buyers} />
-                        <Stat label="Sellers" value={stats.users.sellers} />
-                        <Stat label="Delivery agents" value={stats.users.delivery_agents} />
-                        <Stat label="Revenue (paid)" value={formatMoney(stats.revenue)} mono />
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+                        <TrendCard
+                            className="lg:col-span-2"
+                            label="Total revenue (paid)"
+                            value={formatMoney(stats.revenue)}
+                            growth={advancedAnalytics?.periodComparison?.month?.growthPercent}
+                            points={(analytics?.dailySales || []).map((d) => d.revenue)}
+                            caption="Daily sales, last 14 days"
+                        />
+                        <GoalRing
+                            percent={stats.orders.total ? Math.round((stats.orders.delivered / stats.orders.total) * 100) : 0}
+                            label="Orders delivered"
+                            detail={`${stats.orders.delivered} of ${stats.orders.total} orders`}
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+                        <BarsCard
+                            label="Orders"
+                            value={stats.orders.total}
+                            caption="All orders"
+                            chips={[
+                                ["Delivered", stats.orders.delivered, "bg-teal"],
+                                ["Pending", stats.orders.pending, "bg-mango"],
+                                ["Cancelled", stats.orders.cancelled, "bg-coral"]
+                            ]}
+                            data={(analytics?.dailySales || []).slice(-7).map((d) => ({ label: d.label, value: d.order_count }))}
+                        />
+                        <ShareCard
+                            label="Users"
+                            value={stats.users.buyers + stats.users.sellers + stats.users.delivery_agents}
+                            rows={[
+                                ["Buyers", stats.users.buyers],
+                                ["Sellers", stats.users.sellers],
+                                ["Delivery agents", stats.users.delivery_agents]
+                            ]}
+                        />
+                        {businessMetrics && (
+                            <ShareCard
+                                label="Buyer funnel"
+                                value={`${businessMetrics.repeatBuyers.repeatRatePercent}%`}
+                                caption="Buyers who came back"
+                                rows={[
+                                    ["Registered buyers", stats.users.buyers],
+                                    ["Paying buyers", businessMetrics.repeatBuyers.totalBuyers],
+                                    ["Repeat buyers", businessMetrics.repeatBuyers.repeatBuyers]
+                                ]}
+                            />
+                        )}
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                        <Stat label="Active products" value={`${stats.products.active} / ${stats.products.total}`} />
+                        <Stat label="Active services" value={stats.services.active} />
+                        <Stat label="Bookings (completed)" value={`${stats.bookings.completed} / ${stats.bookings.total}`} />
+                        <Stat label="Booking revenue (paid)" value={formatMoney(stats.bookingRevenue)} mono />
                         <Stat label="Failed emails" value={stats.email?.failed ?? 0} />
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
-                        <Stat label="Total orders" value={stats.orders.total} />
-                        <Stat label="Pending" value={stats.orders.pending} />
-                        <Stat label="Delivered" value={stats.orders.delivered} />
-                        <Stat label="Cancelled" value={stats.orders.cancelled} />
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
-                        <Stat label="Total products" value={stats.products.total} />
-                        <Stat label="Active products" value={stats.products.active} />
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
-                        <Stat label="Total bookings" value={stats.bookings.total} />
-                        <Stat label="Completed bookings" value={stats.bookings.completed} />
-                        <Stat label="Booking revenue (paid)" value={formatMoney(stats.bookingRevenue)} mono />
-                        <Stat label="Active services" value={stats.services.active} />
-                    </div>
+                    <NexoraAdminInsights />
                 </>
             )}
 

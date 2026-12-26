@@ -24,7 +24,7 @@ function Shell({ children }) {
     return (
         <div className="min-h-screen flex items-center justify-center bg-paper text-ink p-4">
             <main className="w-full max-w-sm space-y-4">
-                <div className="flex justify-end"><LanguageToggle /></div>
+                <div className="flex justify-end"><div className="rounded-md bg-abyss px-1"><LanguageToggle /></div></div>
                 {children}
             </main>
         </div>

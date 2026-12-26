@@ -159,7 +159,7 @@ export default function AdminLayout() {
                 strip of initials; the choice is remembered per browser. */}
             <aside
                 aria-label="Control room navigation"
-                className={`hidden md:flex md:flex-col shrink-0 sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto glass-strong border border-line/60 rounded-lg p-2 transition-[width] duration-150 ${
+                className={`hidden md:flex md:flex-col shrink-0 sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto bg-abyss text-frost rounded-lg p-2 transition-[width] duration-150 ${
                     railCollapsed ? "w-16" : "w-60"
                 }`}
             >
@@ -168,18 +168,18 @@ export default function AdminLayout() {
                         to="/"
                         aria-label="Home"
                         title="Home"
-                        className="shrink-0 w-9 h-9 flex items-center justify-center rounded-md text-ink/70 hover:text-ink hover:bg-line/50 focus-ring"
+                        className="shrink-0 w-9 h-9 flex items-center justify-center rounded-md text-frost/70 hover:text-frost hover:bg-frost/10 focus-ring"
                     >
                         <HomeIcon className="w-5 h-5" />
                     </Link>
-                    {!railCollapsed && <span className="flex-1 text-xs uppercase tracking-widest text-ash">Control room</span>}
+                    {!railCollapsed && <span className="flex-1 text-xs uppercase tracking-widest text-frost/50">Control room</span>}
                     <button
                         type="button"
                         onClick={toggleRail}
                         aria-expanded={!railCollapsed}
                         aria-label={railCollapsed ? "Expand navigation" : "Collapse navigation"}
                         title={railCollapsed ? "Expand navigation" : "Collapse navigation"}
-                        className="shrink-0 w-9 h-9 flex items-center justify-center rounded-md text-ink/70 hover:text-ink hover:bg-line/50 focus-ring"
+                        className="shrink-0 w-9 h-9 flex items-center justify-center rounded-md text-frost/70 hover:text-frost hover:bg-frost/10 focus-ring"
                     >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w-4 h-4 transition-transform ${railCollapsed ? "rotate-180" : ""}`} aria-hidden="true">
                             <path d="m15 6-6 6 6 6" />
@@ -191,7 +191,7 @@ export default function AdminLayout() {
                     type="button"
                     onClick={() => setPaletteOpen(true)}
                     title="Jump to a page (Ctrl+K)"
-                    className={`mb-3 flex items-center gap-2 text-xs text-ash border border-line rounded-md hover:border-ink transition-colors ${
+                    className={`mb-3 flex items-center gap-2 text-xs text-frost/60 border border-frost/20 rounded-md hover:border-frost/60 transition-colors ${
                         railCollapsed ? "justify-center h-9 w-9 mx-auto" : "px-2.5 py-1.5"
                     }`}
                 >
@@ -202,7 +202,7 @@ export default function AdminLayout() {
                 <nav className="flex-1 space-y-3">
                     {groups.map((group) => (
                         <div key={group.label}>
-                            {!railCollapsed && <p className="text-[10px] uppercase tracking-widest text-ash px-2 mb-1">{group.label}</p>}
+                            {!railCollapsed && <p className="text-[10px] uppercase tracking-widest text-frost/50 px-2 mb-1">{group.label}</p>}
                             <ul className="space-y-0.5">
                                 {group.tabs.map((tab) => (
                                     <li key={tab.to}>
@@ -214,7 +214,7 @@ export default function AdminLayout() {
                                             className={({ isActive }) =>
                                                 `block text-sm rounded-md transition-colors ${
                                                     railCollapsed ? "h-9 w-9 mx-auto flex items-center justify-center text-[11px] font-medium" : "px-2.5 py-1.5"
-                                                } ${isActive ? "bg-ink text-paper" : "text-ink/80 hover:bg-line/50"}`
+                                                } ${isActive ? "bg-frost/15 text-frost font-medium" : "text-frost/70 hover:text-frost hover:bg-frost/10"}`
                                             }
                                         >
                                             {railCollapsed ? tab.label.slice(0, 2) : tab.label}
@@ -226,7 +226,7 @@ export default function AdminLayout() {
                     ))}
                 </nav>
 
-                <div className="pt-2 mt-2 border-t border-line/60">
+                <div className="pt-2 mt-2 border-t border-frost/15">
                     <button
                         type="button"
                         onClick={() => setSignOutConfirmOpen(true)}

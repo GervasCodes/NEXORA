@@ -216,6 +216,7 @@ describe("envCheck.enforce", () => {
         process.env.NODE_ENV = "production";
         process.env.CORS_ORIGIN = "https://nexora.tz";
         delete process.env.DB_SSL; delete process.env.MOBILE_MONEY_PROVIDER;
+        process.env.MESSAGE_ENCRYPTION_KEY = Buffer.alloc(32, 1).toString("base64");
         const exit = jest.fn();
         envCheck.enforce(quietLogger(), exit);
         expect(exit).not.toHaveBeenCalled();

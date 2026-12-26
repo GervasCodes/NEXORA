@@ -173,7 +173,7 @@ describe("chat.service.sendMessage notification content", () => {
                 titleKey: "message.new.title",
                 titleParams: { senderName: "Amina Juma" },
                 messageKey: "message.new.message",
-                messageParams: { preview: "hello there" },
+                messageParams: { preview: "New message" },
                 relatedConversationId: 1,
                 url: "/messages/1"
             })

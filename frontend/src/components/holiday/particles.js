@@ -28,52 +28,31 @@ export const snowCountFor = (width, height) => {
     return clamp(Math.round((width * height) / 28000), 20, cap);
 };
 
-// Realism: every flake has a depth `z` (0 = far, 1 = near). Far flakes are
-// small, slow, faint and sway little; near flakes are bigger, faster and
-// brighter. A few near flakes are drawn as six-armed crystals that slowly
-// tumble. `wind` (px/s, can be negative) is a shared slow gust applied to all
-// flakes, scaled by depth, so the whole sheet drifts together like real snow.
-export const CRYSTAL_MIN_R = 2.6;
-
-export const createSnowflake = (width, height, rnd = Math.random, fromTop = false) => {
-    const z = rnd() ** 1.4; // more far flakes than near ones
-    const r = 0.9 + z * 2.9; // 0.9 .. 3.8
-    return {
-        x: rnd() * width,
-        y: fromTop ? -r * 2 : rnd() * height,
-        z,
-        r,
-        vy: 14 + z * 40 + rand(0, 8, rnd),
-        amp: 4 + z * 18 + rand(0, 4, rnd),
-        phase: rnd() * Math.PI * 2,
-        alpha: 0.35 + z * 0.6,
-        crystal: r >= CRYSTAL_MIN_R && rnd() < 0.45,
-        rot: rnd() * Math.PI,
-        vrot: rand(-0.9, 0.9, rnd)
-    };
-};
+export const createSnowflake = (width, height, rnd = Math.random, fromTop = false) => ({
+    x: rnd() * width,
+    y: fromTop ? -4 : rnd() * height,
+    r: rand(1, 3.2, rnd),
+    vy: rand(18, 46, rnd),
+    amp: rand(6, 22, rnd),
+    phase: rnd() * Math.PI * 2
+});
 
 export const createSnow = (width, height, rnd = Math.random) =>
     Array.from({ length: snowCountFor(width, height) }, () => createSnowflake(width, height, rnd));
 
-// Slow, smooth wind in px/s for time `t` (seconds): a gentle base drift plus
-// an occasional stronger gust. Pure, so it is easy to test.
-export const windAt = (t) => Math.sin(t * 0.17) * 10 + Math.max(0, Math.sin(t * 0.05 + 1.3)) * Math.sin(t * 0.9) * 14;
-
 // dt in seconds. Flakes that fall off the bottom re-enter at the top.
-export const stepSnow = (flakes, dt, width, height, rnd = Math.random, wind = 0) => {
+export const stepSnow = (flakes, dt, width, height, rnd = Math.random) => {
     for (let i = 0; i < flakes.length; i += 1) {
         const f = flakes[i];
-        f.phase += dt * (0.5 + f.z * 0.6);
+        f.phase += dt * 0.8;
         f.y += f.vy * dt;
-        f.x += (Math.sin(f.phase) * f.amp + wind * (0.35 + f.z)) * dt;
-        f.rot += (f.vrot || 0) * dt;
-        if (f.y > height + f.r * 2) {
+        f.x += Math.sin(f.phase) * f.amp * dt;
+        if (f.y > height + f.r) {
             flakes[i] = createSnowflake(width, height, rnd, true);
-        } else if (f.x < -10) {
-            f.x = width + 10;
-        } else if (f.x > width + 10) {
-            f.x = -10;
+        } else if (f.x < -8) {
+            f.x = width + 8;
+        } else if (f.x > width + 8) {
+            f.x = -8;
         }
     }
 };
@@ -293,4 +272,3 @@ export const stepFireworks = (state, dt, { width, height, budget, rnd = Math.ran
     state.sparks.length = write;
     return state;
 };
-

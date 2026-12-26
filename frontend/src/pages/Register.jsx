@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ageFromDateOfBirth, MINIMUM_AGE } from "../utils/age";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -32,6 +33,7 @@ const initialForm = {
     vehicle_type: "motorcycle",
     vehicle_plate_number: "",
     referral_code: "",
+    date_of_birth: "",
     terms_accepted: false
 };
 
@@ -149,6 +151,7 @@ export default function Register() {
                 password: [rules.required("auth.error.passwordRequired"), rules.minLength(8)],
                 confirm_password: [rules.required("auth.error.confirmPasswordRequired"), rules.matches("password", "auth.passwordMismatchError")]
             }),
+            date_of_birth: [rules.required("age.invalid")],
             terms_accepted: [rules.requiredTrue("auth.termsRequiredError")]
         }, form, t);
 
@@ -163,6 +166,12 @@ export default function Register() {
 
         const digitsOnly = form.phone.trim().replace(/[^\d]/g, "");
         if (digitsOnly.length < 7) problems.phone = t("auth.invalidPhoneError");
+
+        if (form.date_of_birth) {
+            const age = ageFromDateOfBirth(form.date_of_birth);
+            if (age === null) problems.date_of_birth = t("age.invalid");
+            else if (age < MINIMUM_AGE) problems.date_of_birth = t("age.tooYoung", { age: MINIMUM_AGE });
+        }
 
         showErrors(problems);
         if (Object.keys(problems).length > 0) return;
@@ -554,6 +563,17 @@ export default function Register() {
                         {toolsOnly && <p className="text-xs text-ash mt-1">{t("auth.sellerMode.toolsHint")}</p>}
                     </div>
                 )}
+
+                <Input
+                    label={t("age.dateOfBirth")}
+                    type="date"
+                    required
+                    autoComplete="bday"
+                    value={form.date_of_birth}
+                    error={fieldErrors.date_of_birth}
+                    onChange={update("date_of_birth")}
+                    hint={t("age.registerHint", { age: MINIMUM_AGE })}
+                />
 
                 <div className="flex items-start gap-2">
                     <input

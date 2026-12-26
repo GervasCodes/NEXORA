@@ -236,6 +236,10 @@ exports.init = (httpServer) => {
                 return next(new Error("Invalid or expired token"));
             }
 
+            if (status.age_verified_at === null) {
+                return next(new Error("Age verification required"));
+            }
+
             socket.user = decoded;
             next();
 

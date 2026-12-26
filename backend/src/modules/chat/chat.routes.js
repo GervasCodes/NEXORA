@@ -9,6 +9,7 @@ const maintenanceCheck = require("../../middleware/maintenance.middleware");
 const chatController = require("./chat.controller");
 const {
     startConversationValidation,
+    startOrderConversationValidation,
     conversationIdValidation,
     messageIdValidation,
     sendMessageValidation,
@@ -30,6 +31,13 @@ router.post(
     startConversationValidation,
     validationMiddleware,
     chatController.startConversation
+);
+
+router.post(
+    "/conversations/order",
+    startOrderConversationValidation,
+    validationMiddleware,
+    chatController.startOrderConversation
 );
 
 router.get("/conversations", chatController.getMyConversations);

@@ -22,6 +22,12 @@ exports.startConversationValidation = [
         .withMessage("Invalid order")
 ];
 
+exports.startOrderConversationValidation = [
+    body("order_id").isInt({ gt: 0 }).withMessage("Invalid order"),
+    body("with").isIn(["buyer", "seller", "delivery_agent"]).withMessage("Invalid chat partner"),
+    body("other_user_id").optional({ nullable: true }).isInt({ gt: 0 }).withMessage("Invalid user")
+];
+
 exports.conversationIdValidation = [
     param("id").isInt({ gt: 0 }).withMessage("Invalid conversation")
 ];

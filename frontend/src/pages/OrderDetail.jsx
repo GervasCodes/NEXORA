@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import OrderChatButtons from "../components/OrderChatButtons";
 import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
 import FullScreenLoader from "../components/ui/FullScreenLoader";
@@ -671,6 +672,7 @@ export default function OrderDetail() {
                             Message delivery agent
                         </button>
                     )}
+                    {!order.is_parent && <OrderChatButtons orderId={order.id} roles={["seller"]} />}
                     {!order.is_parent && !["pending", "cancelled"].includes(order.status) && (
                         <Link to={`/disputes/new?order_id=${id}`}
                             className="border border-line px-5 py-2.5 rounded-md text-sm font-medium hover:border-coral hover:text-coral transition-colors focus-ring">

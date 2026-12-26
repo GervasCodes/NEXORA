@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import SuspendedScreen from "./components/SuspendedScreen";
+import AgeGate, { AGE_OK_KEY, readFlag } from "./components/AgeGate";
 import RouteFallback from "./components/RouteFallback";
 import PageTransition from "./components/PageTransition";
 import RouteProgressBar from "./components/RouteProgressBar";
@@ -55,6 +56,7 @@ const ServiceCategoryPage = lazy(() => import("./pages/ServiceCategoryPage"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const StorePage = lazy(() => import("./pages/StorePage"));
 const Login = lazy(() => import("./pages/Login"));
+const Settings = lazy(() => import("./pages/Settings"));
 const Register = lazy(() => import("./pages/Register"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const Cart = lazy(() => import("./pages/Cart"));
@@ -204,6 +206,8 @@ export default function App() {
     // is decided in one place: utils/footerRoutes.js.
     const hideFooter = shouldHideFooter(location.pathname);
 
+    const [visitorAgeOk, setVisitorAgeOk] = useState(() => readFlag(AGE_OK_KEY));
+
     // Banner queue: cookie notice first, then install and update banners.
     const [updateVisible, setUpdateVisible] = useState(false);
     const [cookieAcknowledged, setCookieAcknowledged] = useState(() => {
@@ -295,6 +299,18 @@ export default function App() {
         return <SuspendedScreen reason={suspension.reason} onBack={clearSuspension} />;
     }
 
+    // Age of consent comes before anything else. The legal pages stay readable so
+    // people can see what they are agreeing to.
+    const isLegalRoute = location.pathname === "/terms" || location.pathname.startsWith("/legal/");
+    if (!isLegalRoute) {
+        if (user && user.age_verified_at === null) {
+            return <AgeGate account restricted={Boolean(user.age_restricted_at)} />;
+        }
+        if (!user && !visitorAgeOk) {
+            return <AgeGate onVisitorVerified={() => setVisitorAgeOk(true)} />;
+        }
+    }
+
     return (
         <div className="min-h-screen flex flex-col">
             {cookieAcknowledged && <UpdateAvailableBanner onVisibilityChange={setUpdateVisible} />}
@@ -333,6 +349,7 @@ export default function App() {
                         <Route path="/services/:slug" element={<ServiceDetail />} />
                         <Route path="/stores/:slug" element={<StorePage />} />
                         <Route path="/login" element={<Login />} />
+                        <Route path="/settings" element={<Settings />} />
                         <Route path="/register" element={<Register />} />
                         <Route path="/forgot-password" element={<ForgotPassword />} />
 

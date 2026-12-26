@@ -89,8 +89,8 @@ To exercise any of these, use the support contact listed in your Account setting
 
 ## 8. Children
 
-The Platform is not directed at children under the age required to form a binding
-contract in your jurisdiction, and we don't knowingly collect personal data from them.
+NEXORA is only for people aged 18 and over. We ask for a date of birth to check this. See the
+[Age of Consent](/terms#age-of-consent) and [Data Protection Policy](/terms#data-protection-policy).
 
 ## 9. International transfers
 

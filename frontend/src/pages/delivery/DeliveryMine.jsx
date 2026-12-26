@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import OrderChatButtons from "../../components/OrderChatButtons";
 import api, { extractErrorMessage } from "../../api/client";
 import { SkeletonList } from "../../components/Skeleton";
 import ErrorState from "../../components/ui/ErrorState";
@@ -196,6 +197,8 @@ export default function DeliveryMine() {
                                         )}
                                     </div>
                                 )}
+
+                                <OrderChatButtons orderId={d.order_id} roles={["buyer", "seller"]} className="mb-3" />
 
                                 <div className="flex flex-wrap gap-2">
                                     {(NEXT_STATUS[d.status] || []).map((next) => (

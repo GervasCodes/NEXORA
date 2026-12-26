@@ -2,6 +2,15 @@ const { passwordRule } = require("../../utils/passwordPolicy");
 const { body } = require("express-validator");
 const { VEHICLE_TYPES } = require("../../constants/orderStatus");
 const phoneValidator = require("../../validators/sharedPhoneValidator");
+const { MINIMUM_AGE, ageFromDateOfBirth } = require("../../utils/age");
+
+const dateOfBirthRule = () =>
+    body("date_of_birth").custom((value) => {
+        const age = ageFromDateOfBirth(value);
+        if (age === null) throw new Error("Enter your date of birth");
+        if (age < MINIMUM_AGE) throw new Error(`You must be at least ${MINIMUM_AGE} years old to use NEXORA`);
+        return true;
+    });
 
 exports.registerValidation = [
     body("first_name").notEmpty().withMessage("First name is required"),
@@ -33,6 +42,7 @@ exports.registerValidation = [
     body("terms_accepted")
         .custom((value) => value === true || value === "true")
         .withMessage("You must accept the Terms of Service and Privacy Policy"),
+    dateOfBirthRule(),
     body("role")
         .isIn(["buyer", "seller", "delivery_agent"])
         .withMessage("Invalid role"),
@@ -79,6 +89,7 @@ exports.googleSignInValidation = [
 ];
 
 exports.googleCompleteValidation = [
+    dateOfBirthRule(),
     body("ticket").isString().notEmpty().isLength({ max: 2000 }).withMessage("Missing sign-up ticket"),
     phoneValidator("phone"),
     body("username").optional({ nullable: true, checkFalsy: true }).isString().trim().isLength({ max: 30 }),

@@ -21,6 +21,9 @@ services:
         value: "1000000"
       - key: ADMIN_SESSION_TTL
         value: 8h
+      # Database engine: unset/"mysql" = MySQL (default), "postgres" = PostgreSQL. The DB_* values
+      # below must belong to the engine chosen. See docs/POSTGRES_MIGRATION.md (add DB_CLIENT in the
+      # Render dashboard when you cut over; removing it is the rollback).
       - key: DB_HOST
         sync: false
       - key: DB_USER
@@ -30,6 +33,8 @@ services:
       - key: DB_NAME
         sync: false
       - key: JWT_SECRET
+        sync: false
+      - key: MESSAGE_ENCRYPTION_KEY
         sync: false
       - key: CORS_ORIGIN
         sync: false

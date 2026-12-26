@@ -7,7 +7,7 @@ module.exports = {
     MAX_VIDEOS_PER_PRODUCT: 3,
     // How many video uploads may be buffered in memory at once on one
     // process (each can be up to MAX_VIDEO_BYTES).
-    MAX_VIDEO_SECONDS: 150,
+    MAX_VIDEO_SECONDS: 60,
     MAX_CONCURRENT_VIDEO_UPLOADS: 4,
     // Drafts untouched for this long are purged (with their cloud assets).
     DRAFT_MAX_AGE_DAYS: 30

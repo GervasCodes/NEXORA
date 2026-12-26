@@ -20,12 +20,10 @@ exports.startConversation = async (req, res) => {
 
         const contextId = role === "delivery_agent" ? order_id : product_id;
 
-        const conversation = await chatService.startConversation(
-            req.user.id,
-            Number(other_user_id),
-            role,
-            contextId
-        );
+        // A delivery chat must be about an order this buyer placed and that provider is assigned to.
+        const conversation = role === "delivery_agent"
+            ? await chatService.startOrderConversation(req.user.id, Number(order_id), role, Number(other_user_id))
+            : await chatService.startConversation(req.user.id, Number(other_user_id), role, contextId);
 
         return res.status(201).json({
             success: true,
@@ -37,6 +35,21 @@ exports.startConversation = async (req, res) => {
             success: false,
             message: error.message
         });
+    }
+};
+
+// POST /chat/conversations/order { order_id, with: "buyer"|"seller"|"delivery_agent", other_user_id? }
+exports.startOrderConversation = async (req, res) => {
+    try {
+        const conversation = await chatService.startOrderConversation(
+            req.user.id,
+            Number(req.body.order_id),
+            req.body.with,
+            req.body.other_user_id ? Number(req.body.other_user_id) : null
+        );
+        return res.status(201).json({ success: true, data: conversation });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, message: error.message });
     }
 };
 

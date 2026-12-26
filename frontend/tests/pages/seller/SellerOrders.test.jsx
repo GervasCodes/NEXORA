@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 
 vi.mock("../../../src/api/client", () => ({
     default: { get: vi.fn(), put: vi.fn() },
@@ -71,7 +72,7 @@ describe("SellerOrders wallet_credit_pending badge", () => {
             return Promise.resolve({ data: { data: [] } });
         });
 
-        render(<SellerOrders />);
+        render(<MemoryRouter><SellerOrders /></MemoryRouter>);
 
         await waitFor(() => expect(screen.getByText("Payout pending")).toBeInTheDocument());
     });
@@ -82,7 +83,7 @@ describe("SellerOrders wallet_credit_pending badge", () => {
             return Promise.resolve({ data: { data: [] } });
         });
 
-        render(<SellerOrders />);
+        render(<MemoryRouter><SellerOrders /></MemoryRouter>);
 
         await waitFor(() => expect(screen.getByText("ORD-1")).toBeInTheDocument());
         expect(screen.queryByText("Payout pending")).not.toBeInTheDocument();

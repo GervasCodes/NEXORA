@@ -1,6 +1,5 @@
 import axios from "axios";
 import { isCacheable, saveResponse, loadResponse } from "../utils/staleCache";
-import { startUpload, updateUpload, finishUpload, labelFromFormData } from "../utils/uploadTracker";
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1",
@@ -224,36 +223,7 @@ const isRetryable = (error) => {
     return true;
 };
 
-// Every file upload (a FormData / Blob body) is tracked so <UploadProgressHost />
-// can show a percentage spinner for it, whichever page started it. A caller's own
-// onUploadProgress still runs. Pass `uploadInline: true` to opt out of the global
-// spinner when the page draws its own.
-const isUploadBody = (data) =>
-    (typeof FormData !== "undefined" && data instanceof FormData) || (typeof Blob !== "undefined" && data instanceof Blob);
-
-const trackUpload = (config) => {
-    if (!isUploadBody(config.data) || config._uploadId) return;
-    const id = startUpload(config.data instanceof FormData ? labelFromFormData(config.data) : config.data.name || "", {
-        inline: Boolean(config.uploadInline)
-    });
-    config._uploadId = id;
-    const own = config.onUploadProgress;
-    config.onUploadProgress = (e) => {
-        const total = e?.total || 0;
-        if (total) updateUpload(id, (e.loaded / total) * 100);
-        own?.(e);
-    };
-};
-
-const untrackUpload = (config) => {
-    if (config?._uploadId) {
-        finishUpload(config._uploadId);
-        delete config._uploadId;
-    }
-};
-
 api.interceptors.request.use((config) => {
-    trackUpload(config);
     // (Testing & Session Hardening): no more reading a token out
     // of localStorage to build an Authorization header - the httpOnly
     // session cookie is attached automatically by the browser via
@@ -294,7 +264,6 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
     (response) => {
-        untrackUpload(response.config);
         // A successful response proves the connection (and CORS, and the
         // server) are actually fine right now - clear the failure streak
         // so a breaker tripped by an earlier, now-resolved problem doesn't
@@ -310,7 +279,6 @@ api.interceptors.response.use(
         return response;
     },
     (error) => {
-        untrackUpload(error?.config);
         const saved = serveSavedCopy(error);
         if (saved) return saved;
 
@@ -393,4 +361,3 @@ export const extractErrorMessage = (error) => {
 };
 
 export default api;
-

@@ -72,6 +72,7 @@ async function authenticatedContext(page, user) {
     // header on every snapshot.
     await page.addInitScript((u) => {
         window.localStorage.setItem("nexora_user", JSON.stringify(u));
+        window.localStorage.setItem("nexora_age_ok", "1");
     }, user);
 }
 

@@ -62,3 +62,30 @@ describe("isEdited", () => {
         expect(isEdited({ aspect: "original", rotate: 90 })).toBe(true);
     });
 });
+
+describe("auto enhance and warmth", () => {
+    it("stretches a low-contrast photo to the full range", () => {
+        const data = new Uint8ClampedArray([80, 80, 80, 255, 160, 160, 160, 255]);
+        applyAdjustments(data, { auto: true });
+        expect([data[0], data[4]]).toEqual([0, 255]);
+    });
+
+    it("leaves a flat colour alone", () => {
+        const data = new Uint8ClampedArray([90, 90, 90, 255]);
+        applyAdjustments(data, { auto: true });
+        expect(data[0]).toBe(90);
+    });
+
+    it("warmth adds red and removes blue", () => {
+        const data = new Uint8ClampedArray([100, 100, 100, 255]);
+        applyAdjustments(data, { warmth: 50 });
+        expect([data[0], data[1], data[2]]).toEqual([120, 100, 80]);
+    });
+
+    it("counts flips, warmth and auto as edits", () => {
+        const base = { aspect: "original" };
+        expect(isEdited({ ...base, flipH: true })).toBe(true);
+        expect(isEdited({ ...base, auto: true })).toBe(true);
+        expect(isEdited({ ...base, warmth: 5 })).toBe(true);
+    });
+});

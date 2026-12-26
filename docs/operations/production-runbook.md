@@ -1,4 +1,4 @@
-  # Production runbook: healthy values, caches, keys (Phase 0)
+# Production runbook: healthy values, caches, keys (Phase 0)
 
 Audience: whoever looks after the Render services. Written from the Render logs of 12 Dec 2026 and from reading the code. **Numbers marked "target" are proposed healthy values, not measurements.** Measure on the live service for a week and adjust them.
 
@@ -91,14 +91,14 @@ Rotating the dedicated key later:
 
 ## 8. Virus scanning (ClamAV): plan
 
-Status: `CLAMAV_HOST` is not set, so `utils/malwareScan` skips scanning (one info log per process, no boot warning) and uploads that pass through the API go straight through unscanned. This is a supported setup, not an error. This is **not** what breaks uploads (Phase 1 covers that). Note that photos and videos uploaded straight from the browser to Cloudinary never pass through the API, so a ClamAV service would not see them.
+Status: `CLAMAV_HOST` is not set, so `utils/malwareScan` logs `[ClamAV not configured] Skipping malware scan` and uploads that pass through the API are not scanned. This is **not** what breaks uploads (Phase 1 covers that). Note that photos and videos uploaded straight from the browser to Cloudinary never pass through the API, so a ClamAV service would not see them.
 
 Options, in the order I would consider them:
 1. **Cloudinary's malware scanning add-on** for direct uploads (covers the path ClamAV cannot). Check the add-on's availability and price for your plan before choosing it.
 2. **A small ClamAV service** (the official `clamav` Docker image, as a Render private service with a persistent disk for signature updates; it needs roughly 1 GB of memory or more because of the signature database). Then set `CLAMAV_HOST` (the private service hostname) and `CLAMAV_PORT` (3310). This covers documents, KYC files and chat attachments that go through the API.
 3. Do both, if documents and chat attachments are the main risk.
 
-Before turning scanning on, Phase 1 must confirm an unreachable scanner does not hang or silently fail uploads (the code throws when `CLAMAV_HOST` is set but the scan fails, by design; set `CLAMAV_FAIL_OPEN=true` to accept uploads unscanned while the scanner is down).
+Before turning scanning on, Phase 1 must confirm an unreachable scanner does not hang or silently fail uploads (the code throws when `CLAMAV_HOST` is set but the scan fails, by design).
 
 ## 9. Holiday decorations not showing: how to find the cause
 

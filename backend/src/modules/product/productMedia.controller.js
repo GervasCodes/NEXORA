@@ -25,24 +25,6 @@ exports.register = handle(async (req) => ({
     body: { data: await mediaService.registerMedia(req.user.id, Number(req.params.id), req.body) }
 }));
 
-// "edits" arrives as a JSON string because the request is multipart.
-const parseEdits = (raw) => {
-    if (!raw) return undefined;
-    try {
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === "object" ? parsed : undefined;
-    } catch {
-        return undefined;
-    }
-};
-
-exports.relay = handle(async (req) => ({
-    status: 201,
-    body: {
-        data: await mediaService.relayUpload(req.user.id, Number(req.params.id), req.body.kind, req.file, parseEdits(req.body.edits))
-    }
-}));
-
 exports.list = handle(async (req) => ({
     body: { data: await mediaService.listMedia(req.user.id, Number(req.params.id)) }
 }));
@@ -55,4 +37,3 @@ exports.remove = handle(async (req) => {
     await mediaService.deleteMedia(req.user.id, Number(req.params.id), Number(req.params.mediaId));
     return { body: { message: "Media removed" } };
 });
-

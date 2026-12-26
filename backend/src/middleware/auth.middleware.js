@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const { t, resolveLocale } = require("../i18n");
 const authRepository = require("../modules/auth/auth.repository");
 const accountStatusCache = require("../modules/auth/accountStatusCache");
+const { needsAgeVerification, isOpenWithoutAge } = require("./ageGate");
 
 module.exports = async (req, res, next) => {
     try {
@@ -86,6 +87,15 @@ module.exports = async (req, res, next) => {
             return res.status(401).json({
                 success: false,
                 message: t(req.locale, "common.invalidToken")
+            });
+        }
+
+        // Age of consent: every account, old or new, confirms it is 18+ before anything else.
+        if (needsAgeVerification(status) && !isOpenWithoutAge(req.method, req.originalUrl)) {
+            return res.status(403).json({
+                success: false,
+                code: status.age_restricted_at ? "AGE_RESTRICTED" : "AGE_VERIFICATION_REQUIRED",
+                message: t(req.locale, status.age_restricted_at ? "errors.AGE_RESTRICTED" : "errors.AGE_VERIFICATION_REQUIRED")
             });
         }
 

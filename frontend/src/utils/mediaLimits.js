@@ -5,7 +5,7 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 export const MAX_IMAGES_PER_PRODUCT = 10;
 export const MAX_VIDEOS_PER_PRODUCT = 3;
-export const MAX_VIDEO_SECONDS = 150;
+export const MAX_VIDEO_SECONDS = 60;
 
 const mb = (bytes) => Math.round(bytes / (1024 * 1024));
 

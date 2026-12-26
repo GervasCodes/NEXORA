@@ -145,53 +145,11 @@ export async function uploadToCloudinary(sign, file, { onProgress, signal } = {}
     return result;
 }
 
-// Should a failed direct upload be retried THROUGH OUR SERVER instead? Yes when
-// the browser simply could not reach Cloudinary (blocked by CSP / ad-blocker /
-// firewall, dropped connection, timeout) or the signing step could not run. No
-// when the file itself is the problem (too big, wrong type), the product is full,
-// or the person cancelled - sending it via the server would fail the same way.
-const RELAY_CODES = new Set([
-    UPLOAD_ERR.NETWORK, UPLOAD_ERR.TIMEOUT, UPLOAD_ERR.BLOCKED,
-    UPLOAD_ERR.UNAVAILABLE, UPLOAD_ERR.SIGNATURE, UPLOAD_ERR.SERVER, UPLOAD_ERR.UNKNOWN
-]);
-export function shouldRelay(err) {
-    if (!err || err.cancelled || err.code === UPLOAD_ERR.CANCELLED) return false;
-    if (err.response) {
-        // The sign call itself: only a missing/overloaded signer is worth a fallback.
-        return err.response.status === 503 || err.response.status >= 500;
-    }
-    if (err.code === "ERR_CANCELED") return false;
-    // No response at all on the sign call (axios network error) or a Cloudinary-side code.
-    return err.code === "ERR_NETWORK" || err.code === "ECONNABORTED" || RELAY_CODES.has(err.code);
-}
-
-// Fallback: send the file to our API, which stores it on Cloudinary and records it.
-export async function relayMediaItem(productId, kind, file, edits, { onProgress, signal } = {}) {
-    const form = new FormData();
-    form.append("kind", kind);
-    form.append("file", file, file.name || (kind === "video" ? "video.mp4" : "photo.webp"));
-    if (edits) form.append("edits", JSON.stringify(edits));
-    const { data } = await api.post(`/products/${productId}/media/upload`, form, {
-        signal,
-        uploadInline: true, // the media tile draws its own percentage spinner
-        timeout: 10 * 60 * 1000,
-        onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100))
-    });
-    return data.data;
-}
-
-// Whole pipeline for one media item: sign -> upload -> register. If the browser
-// cannot reach Cloudinary, the same file is sent through our server instead.
+// Whole pipeline for one media item: sign -> upload -> register.
 export async function uploadMediaItem(productId, kind, file, edits, handlers = {}) {
-    let uploaded;
-    try {
-        const { data: signed } = await api.post(`/products/${productId}/media/sign`, { kind });
-        uploaded = await uploadToCloudinary(signed.data, file, handlers);
-    } catch (err) {
-        if (!shouldRelay(err) || handlers.signal?.aborted) throw err;
-        handlers.onProgress?.(0);
-        return relayMediaItem(productId, kind, file, edits, handlers);
-    }
+    const { data: signed } = await api.post(`/products/${productId}/media/sign`, { kind });
+    const sign = signed.data;
+    const uploaded = await uploadToCloudinary(sign, file, handlers);
     const { data: registered } = await api.post(`/products/${productId}/media`, {
         kind,
         publicId: uploaded.public_id,

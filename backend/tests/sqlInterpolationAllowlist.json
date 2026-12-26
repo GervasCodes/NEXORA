@@ -57,11 +57,14 @@
     "VERIFIED_BADGE_SQL"
   ],
   "src/modules/chat/chat.repository.js": [
+    "SEARCH_WINDOW",
     "archived ? \"\" : \"NOT\"",
     "clearedAt ? \"AND created_at > ?\" : \"\"",
     "clearedAt ? \"AND m.created_at > ?\" : \"\"",
     "clearedColumn",
     "column",
+    "columns.join(\", \")",
+    "columns.map((c) => `${c} = ?`).join(\" AND \")",
     "contextId ? `${ctxCol} = ?` : `${ctxCol} IS NULL`",
     "ctxCol",
     "deletedColumn",

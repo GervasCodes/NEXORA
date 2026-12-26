@@ -5,7 +5,7 @@
 > checks inside services are not visible here (see `backend/tests/unit/ownership.test.js`).
 > A route with several roles counts once per role.
 
-Total routes under /api/v1: **568**.
+Total routes under /api/v1: **581**.
 
 | Module | Public | Webhook (signature) | Any signed-in | Buyer | Seller | Delivery agent | Admin |
 |---|---|---|---|---|---|---|---|
@@ -14,9 +14,9 @@ Total routes under /api/v1: **568**.
 | admin |  |  |  |  |  |  | 64 |
 | adminNotification |  |  |  |  |  |  | 4 |
 | affiliate | 1 |  |  | 3 |  |  | 7 |
-| ai | 4 |  | 1 | 1 | 5 | 1 | 5 |
+| ai | 4 |  | 6 | 1 | 5 | 1 | 5 |
 | app | 2 | 3 | 1 |  |  |  |  |
-| auth | 10 |  | 2 |  |  |  |  |
+| auth | 10 |  | 3 |  |  |  |  |
 | availability | 1 |  |  |  | 1 |  |  |
 | booking |  |  | 2 | 3 | 3 |  |  |
 | broadcast |  |  |  |  |  |  | 5 |
@@ -26,7 +26,7 @@ Total routes under /api/v1: **568**.
 | buyerWallet |  |  |  | 1 |  |  |  |
 | cart |  |  |  | 7 |  |  |  |
 | category | 7 |  |  |  |  |  | 9 |
-| chat |  |  | 18 |  |  |  |  |
+| chat |  |  | 19 |  |  |  |  |
 | content | 3 |  |  |  |  |  | 5 |
 | coupon |  |  |  | 1 |  |  |  |
 | dataReset |  |  |  |  |  |  | 6 |
@@ -45,9 +45,10 @@ Total routes under /api/v1: **568**.
 | notification |  |  | 5 |  |  |  |  |
 | order |  |  |  | 6 | 5 |  |  |
 | payment |  | 2 | 4 | 9 |  |  | 3 |
+| paymentNumber | 5 |  |  |  |  |  |  |
 | pickupPoint | 1 |  |  |  |  |  | 3 |
 | pos |  |  |  |  | 8 |  |  |
-| product | 4 |  |  |  | 23 |  |  |
+| product | 4 |  |  |  | 24 |  |  |
 | productAlert |  |  |  | 3 |  |  |  |
 | productQuestion | 1 |  |  | 1 | 1 |  |  |
 | productVariant | 1 |  |  |  | 1 |  |  |
@@ -94,6 +95,10 @@ Review each: it should be sign-up/sign-in, a public form with a limiter, or a we
 | POST | `/api/v1/auth/logout` | auth | none |
 | POST | `/api/v1/auth/register` | auth | authLimiter |
 | POST | `/api/v1/auth/reset-password` | auth | authLimiter |
+| POST | `/api/v1/payment-numbers` | paymentNumber | none |
+| DELETE | `/api/v1/payment-numbers/{id}` | paymentNumber | none |
+| PATCH | `/api/v1/payment-numbers/{id}/default` | paymentNumber | none |
+| POST | `/api/v1/payment-numbers/{id}/verify` | paymentNumber | none |
 | POST | `/api/v1/payments/webhooks/pawapay` | app | none |
 | POST | `/api/v1/payments/webhooks/paypal` | app | none |
 | POST | `/api/v1/search/log` | search | beaconLimiter |

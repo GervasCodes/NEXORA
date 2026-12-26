@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { otherParty } from "../utils/chatParty";
 import { Link } from "react-router-dom";
 import api, { extractErrorMessage } from "../api/client";
 import LegalLinks from "../components/LegalLinks";
@@ -86,20 +87,8 @@ export default function Messages() {
         return () => clearTimeout(timer);
     }, [query]);
 
-    const otherPartyName = (c) => {
-        const isMeBuyer = c.buyer_id === user.id;
-        return isMeBuyer
-            ? `${c.seller_first_name} ${c.seller_last_name}`
-            : `${c.buyer_first_name} ${c.buyer_last_name}`;
-    };
-
-    // (Real Imagery & Avatars): same buyer/seller branch
-    // otherPartyName uses above, just returning the photo column
-    // findConversationsByUser now selects instead of the name.
-    const otherPartyPhoto = (c) => {
-        const isMeBuyer = c.buyer_id === user.id;
-        return isMeBuyer ? c.seller_photo_url : c.buyer_photo_url;
-    };
+    const otherPartyName = (c) => otherParty(c, user.id).name;
+    const otherPartyPhoto = (c) => otherParty(c, user.id).photo;
 
     // Pinned chats live on this device (per account) and float to the top.
     const pinKey = `nexora_pinned_chats_${user?.id}`;

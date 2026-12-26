@@ -76,7 +76,7 @@ const clamPing = (host, port) =>
     }
 
     // 4. ClamAV
-    if (!process.env.CLAMAV_HOST) out("PASS", "ClamAV", "CLAMAV_HOST not set: virus scanning is off and uploads go straight through (this is fine)");
+    if (!process.env.CLAMAV_HOST) out("WARN", "ClamAV", "CLAMAV_HOST not set: uploads are NOT virus-scanned (they are not blocked either)");
     else {
         const r = await clamPing(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORT) || 3310);
         out(r === "ok" ? "PASS" : "FAIL", "ClamAV reachable", r === "ok" ? "PONG" : `${r} (with CLAMAV_HOST set, every upload would be rejected with 502)`);
@@ -84,4 +84,3 @@ const clamPing = (host, port) =>
 
     process.exit(failed ? 1 : 0);
 })();
-

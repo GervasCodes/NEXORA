@@ -11,6 +11,34 @@ const attachmentTypeFor = (mimetype) => {
     return "file";
 };
 
+const PARTY_ROLES = ["buyer", "seller", "delivery_agent"];
+
+const chatError = (message, statusCode) => Object.assign(new Error(message), { statusCode });
+
+// Order chat between any two of buyer, seller and delivery provider. Both people must
+// actually be part of that order - ids from the request only ever choose between them.
+exports.startOrderConversation = async (userId, orderId, withRole, otherUserId) => {
+    if (!PARTY_ROLES.includes(withRole)) throw chatError("Invalid chat partner", 400);
+    const parties = await chatRepository.findOrderParties(orderId);
+    const myRole = !parties ? null
+        : parties.buyerId === userId ? "buyer"
+        : parties.sellerIds.includes(userId) ? "seller"
+        : parties.agentIds.includes(userId) ? "delivery_agent"
+        : null;
+    // Same answer for "no such order" and "not your order".
+    if (!myRole) throw chatError("Order not found", 404);
+    if (withRole === myRole) throw chatError("You can't start a conversation with yourself", 400);
+
+    const candidates = withRole === "buyer" ? [parties.buyerId]
+        : withRole === "seller" ? parties.sellerIds
+        : parties.agentIds;
+    const other = otherUserId ? candidates.find((id) => id === otherUserId) : candidates[0];
+    if (!other) {
+        throw chatError(withRole === "delivery_agent" ? "No delivery provider is assigned to this order yet" : "That person isn't part of this order", 400);
+    }
+    return chatRepository.findOrCreateOrderConversation({ [myRole]: userId, [withRole]: other }, orderId);
+};
+
 // Start (or resume) a conversation. Always called with a buyer_id + the
 // other party's id/role; the controller works out which one is "me".
 // otherRole is 'seller' (context: product_id) or 'delivery_agent' (context: order_id).
@@ -180,9 +208,9 @@ exports.sendMessage = async (conversationId, senderId, message, attachment, repl
         const attachmentLabel = { image: "📷 Photo", video: "🎥 Video", audio: "🎵 Audio", file: "📎 File" }[
             attachment?.type
         ];
-        const preview = text
-            ? (text.length > 120 ? `${text.slice(0, 117)}...` : text)
-            : (attachmentLabel || "New message");
+        // The text itself is never copied here: notifications are stored unencrypted
+        // and travel through push services.
+        const preview = attachmentLabel || "New message";
 
         // Who the message is from (Phase 6, UI/UX remediation) - a
         // generic "New message" title gave a recipient no way to tell

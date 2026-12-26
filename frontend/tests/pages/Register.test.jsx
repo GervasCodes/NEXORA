@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -97,6 +97,7 @@ describe("Register - confirm password", () => {
         await fillAccountBasics(user);
         await user.type(byLabel("auth.passwordLabel"), "supersecret1");
         await user.type(byLabel("auth.confirmPasswordLabel"), "supersecret1");
+        fireEvent.change(screen.getByLabelText(/^age\.dateOfBirth/), { target: { value: "1995-05-05" } });
         await user.click(screen.getByLabelText(/terms_accepted|auth\.termsPrefix/i, { selector: "input" }));
         await user.click(screen.getByRole("button", { name: "auth.createAccountButton" }));
 

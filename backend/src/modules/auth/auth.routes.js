@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 
-const { register, usernameAvailable, googleSignIn, googleComplete, login, verifyLoginOtp, resendLoginOtp, forgotPassword, resetPassword, logout, me, csrfRefresh } = require("./auth.controller");
+const { register, usernameAvailable, googleSignIn, googleComplete, login, verifyLoginOtp, resendLoginOtp, forgotPassword, resetPassword, logout, me, csrfRefresh, verifyAge } = require("./auth.controller");
 const { registerValidation, googleSignInValidation, googleCompleteValidation } = require("./auth.validator");
 const { authLimiter, usernameCheckLimiter } = require("../../middleware/rateLimit.middleware");
 const authMiddleware = require("../../middleware/auth.middleware");
@@ -44,6 +44,7 @@ router.post("/reset-password", authLimiter, resetPassword);
 // Phase 4 (Testing & Session Hardening)
 router.post("/logout", logout);
 router.get("/me", authMiddleware, me);
+router.post("/age-verification", authMiddleware, authLimiter, verifyAge);
 router.get("/csrf", authMiddleware, csrfRefresh);
 
 module.exports = router;

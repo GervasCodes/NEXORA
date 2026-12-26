@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import OrderChatButtons from "../../components/OrderChatButtons";
 import api, { extractErrorMessage } from "../../api/client";
 import { formatMoney, formatDate } from "../../utils/format";
 import { SkeletonList } from "../../components/Skeleton";
@@ -222,6 +223,7 @@ export default function SellerOrders() {
                         </div>
 
                         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+                            <OrderChatButtons orderId={order.id} roles={["buyer", "delivery_agent"]} />
                             {order.status === "pending" && (
                                 <>
                                     <Button

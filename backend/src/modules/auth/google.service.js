@@ -129,7 +129,7 @@ exports.prefill = async (idToken) => {
 
 // Finishes a new Google signup: always a BUYER account, random unusable
 // password, terms recorded with the current version, referral handled.
-exports.complete = async ({ ticket, phone, username, terms_accepted, referral_code }) => {
+exports.complete = async ({ ticket, phone, username, terms_accepted, referral_code, date_of_birth }) => {
     const claims = exports.verifySignupTicket(ticket);
 
     if (terms_accepted !== true && terms_accepted !== "true") {
@@ -166,7 +166,8 @@ exports.complete = async ({ ticket, phone, username, terms_accepted, referral_co
             seller_mode: "marketplace",
             username: chosenUsername,
             google_sub: claims.sub,
-            auth_provider: "google"
+            auth_provider: "google",
+            date_of_birth
         }, connection);
 
         await referralService.setupNewUserReferral(userId, referral_code, connection);

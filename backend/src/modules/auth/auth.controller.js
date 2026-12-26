@@ -2,6 +2,8 @@ const { validationResult } = require("express-validator");
 const authService = require("./auth.service");
 const { t } = require("../../i18n");
 const loginService = require("./login.service");
+const accountStatusCache = require("./accountStatusCache");
+const { MINIMUM_AGE, ageFromDateOfBirth } = require("../../utils/age");
 const authRepository = require("./auth.repository");
 const usernameService = require("../account/username.service");
 const googleService = require("./google.service");
@@ -410,4 +412,29 @@ exports.googleComplete = async (req, res) => {
     } catch (error) {
         return googleError(req, res, error, "google_complete");
     }
+};
+
+// POST /auth/age-verification { date_of_birth: "YYYY-MM-DD" }
+exports.verifyAge = async (req, res) => {
+    const age = ageFromDateOfBirth(req.body?.date_of_birth);
+    if (age === null) {
+        return res.status(400).json({ success: false, code: "INVALID_DATE_OF_BIRTH", message: t(req.locale, "errors.INVALID_DATE_OF_BIRTH") });
+    }
+
+    const user = await authRepository.findById(req.user.id);
+    if (!user) {
+        return res.status(401).json({ success: false, message: t(req.locale, "common.unauthorized") });
+    }
+    if (user.age_restricted_at || (!user.age_verified_at && age < MINIMUM_AGE)) {
+        await authRepository.restrictForAge(user.id);
+        accountStatusCache.invalidate(user.id);
+        return res.status(403).json({ success: false, code: "AGE_RESTRICTED", message: t(req.locale, "errors.AGE_RESTRICTED") });
+    }
+
+    if (!user.age_verified_at) {
+        await authRepository.saveAgeVerification(user.id, req.body.date_of_birth);
+        accountStatusCache.invalidate(user.id);
+        auditService.logFromRequest(req, { userId: user.id, eventType: "age_verified", description: "Account confirmed it meets the minimum age" });
+    }
+    return res.json({ success: true, data: { age_verified: true } });
 };

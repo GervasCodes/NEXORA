@@ -25,76 +25,28 @@ const STYLES = `
 }
 .nx-holi-lite .nx-holi-bulb, .nx-holi-lite .nx-holi-glint, .nx-holi-lite.nx-holi-glint { animation: none; opacity: .9; }
 .nx-holi-bulb { animation: nx-holi-twinkle 2.4s ease-in-out infinite; }
-@keyframes nx-holi-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
-.nx-holi-ornament { transform-origin: 50% 0; animation: nx-holi-sway 5s ease-in-out infinite; }
-.nx-holi-lite .nx-holi-ornament { animation: none; }
 .nx-holi-glint { animation: nx-holi-glint 2.8s ease-in-out infinite; }
 .nx-holi-greet { animation: nx-holi-greet ${GREETING_MS}ms ease-out forwards; }
 @media (prefers-reduced-motion: reduce) {
-    .nx-holi-bulb, .nx-holi-glint, .nx-holi-greet, .nx-holi-ornament { animation: none; }
+    .nx-holi-bulb, .nx-holi-glint, .nx-holi-greet { animation: none; }
 }
 `;
 
-// Realistic string of lights: the wire sags in scallops between clips and
-// every bulb hangs from it at the right height, with a socket cap, glass body,
-// a glossy highlight and a soft coloured glow. Bulbs twinkle in three
-// alternating groups, like a real chaser controller.
-const WIRE_H = 20;
-const SAG = 8;
-const wireY = (i, count, scallops) => {
-    const u = (((i + 0.5) / count) * scallops) % 1;
-    return 2 + SAG * 4 * u * (1 - u);
-};
-
-function WirePath({ scallops }) {
-    const w = 100 / scallops;
-    let d = "M0 2";
-    for (let k = 0; k < scallops; k += 1) d += ` Q${(k + 0.5) * w} ${2 + SAG * 2} ${(k + 1) * w} 2`;
-    return (
-        <svg className="absolute inset-x-0 top-0 w-full" height={WIRE_H} viewBox={`0 0 100 ${WIRE_H}`} preserveAspectRatio="none" aria-hidden="true">
-            <path d={d} fill="none" stroke="rgba(20,30,25,.55)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
-        </svg>
-    );
-}
-
-function Bulb({ index, count, scallops }) {
+function Bulb({ index }) {
     const color = `rgb(var(${BULB_COLORS[index % BULB_COLORS.length]}))`;
-    const left = ((index + 0.5) / count) * 100;
+    const hang = index % 2 === 0 ? 3 : 7;
     return (
-        <span className="absolute flex flex-col items-center" style={{ left: `${left}%`, top: wireY(index, count, scallops), transform: "translateX(-50%)" }}>
-            <span className="block" style={{ width: 4, height: 4, background: "#2b3a2f", borderRadius: "1px 1px 0 0" }} />
+        <span className="flex flex-col items-center">
+            <span className="w-px bg-frost/30" style={{ height: hang }} />
             <span
                 className="nx-holi-bulb block"
                 style={{
-                    width: 6,
-                    height: 10,
-                    borderRadius: "50% 50% 45% 45% / 35% 35% 65% 65%",
-                    background: `radial-gradient(circle at 35% 28%, rgba(255,255,255,.9) 0, rgba(255,255,255,0) 32%), ${color}`,
-                    boxShadow: `0 0 7px 2px ${color}`,
-                    animationDelay: `${((index % 3) * 0.8).toFixed(2)}s`
-                }}
-            />
-        </span>
-    );
-}
-
-// A glossy glass bauble on a short string, with a gold cap.
-function Ornament({ side, color, lite }) {
-    return (
-        <span
-            className={`${lite ? "" : "nx-holi-ornament "}absolute hidden sm:flex flex-col items-center`}
-            style={{ [side]: "2.2%", top: 6 }}
-        >
-            <span className="block w-px bg-frost/40" style={{ height: 14 }} />
-            <span className="block" style={{ width: 7, height: 4, background: "#D9A82A", borderRadius: "2px 2px 0 0" }} />
-            <span
-                className="block"
-                style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: "50%",
-                    background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0, rgba(255,255,255,0) 22%), radial-gradient(circle at 65% 75%, rgba(0,0,0,.28) 0, rgba(0,0,0,0) 55%), ${color}`,
-                    boxShadow: "0 2px 6px rgba(0,0,0,.35)"
+                    width: 5,
+                    height: 8,
+                    borderRadius: 2,
+                    background: color,
+                    boxShadow: `0 0 6px 1px ${color}`,
+                    animationDelay: `${(index * 0.23).toFixed(2)}s`
                 }}
             />
         </span>
@@ -142,39 +94,19 @@ function Greeting({ mode, year, lite }) {
 
 export function HeaderLights({ mode, lite = false }) {
     const { year } = useHoliday();
-    const count = lite ? LITE_BULB_COUNT : BULB_COUNT;
-    const scallops = lite ? 3 : 4;
     return (
         <>
             <style>{STYLES}</style>
             <div
                 className={`pointer-events-none absolute inset-x-0 top-full${lite ? " nx-holi-lite" : ""}`}
-                style={{ height: mode === "newyear" ? undefined : WIRE_H + 30 }}
                 aria-hidden="true"
                 data-holiday-lights={mode}
                 data-holiday-lite={lite ? "true" : undefined}
             >
-                {mode === "newyear" ? (
-                    <>
-                        <div className="h-px bg-frost/20" />
-                        <div className="flex justify-between px-3 sm:px-5">
-                            {Array.from({ length: count }, (_, i) => (
-                                <Glint key={i} index={i} />
-                            ))}
-                        </div>
-                    </>
-                ) : (
-                    <>
-                        <div className="relative" style={{ height: WIRE_H + 12 }}>
-                            <WirePath scallops={scallops} />
-                            {Array.from({ length: count }, (_, i) => (
-                                <Bulb key={i} index={i} count={count} scallops={scallops} />
-                            ))}
-                        </div>
-                        <Ornament side="left" color="#C8312B" lite={lite} />
-                        <Ornament side="right" color="#1F8A5B" lite={lite} />
-                    </>
-                )}
+                <div className="h-px bg-frost/20" />
+                <div className="flex justify-between px-3 sm:px-5">
+                    {Array.from({ length: lite ? LITE_BULB_COUNT : BULB_COUNT }, (_, i) => (mode === "newyear" ? <Glint key={i} index={i} /> : <Bulb key={i} index={i} />))}
+                </div>
             </div>
             <Greeting mode={mode} year={year} lite={lite} />
         </>
@@ -197,32 +129,17 @@ export function LogoAccent({ mode, lite = false }) {
     }
     return (
         <svg
-            className="pointer-events-none absolute -top-3 -left-2.5 block"
+            className="pointer-events-none absolute -top-2.5 -left-2 block"
             style={{ transform: "rotate(-14deg)" }}
-            width="24"
-            height="20"
+            width="20"
+            height="17"
             viewBox="0 0 24 20"
             aria-hidden="true"
             data-holiday-hat
         >
-            <defs>
-                <linearGradient id="nx-hat-red" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#E0463E" />
-                    <stop offset="1" stopColor="#9E1F1A" />
-                </linearGradient>
-                <radialGradient id="nx-hat-fur" cx="0.4" cy="0.35" r="0.8">
-                    <stop offset="0" stopColor="#FFFFFF" />
-                    <stop offset="1" stopColor="#DCE3EC" />
-                </radialGradient>
-            </defs>
-            <path d="M3.5 14C4.5 6 10 1.5 16.5 4c2.2.9 3.6 2.2 4.4 3.6 1 1.8.9 4.3.9 6.4Z" fill="url(#nx-hat-red)" />
-            <path d="M8 12.5C8.5 8 11 5.5 14.5 5" stroke="#F7766E" strokeWidth="1" fill="none" opacity=".55" strokeLinecap="round" />
-            <rect x="1.2" y="12.6" width="21.6" height="5.4" rx="2.7" fill="url(#nx-hat-fur)" />
-            <circle cx="6" cy="15.3" r=".9" fill="#C9D3DF" opacity=".7" />
-            <circle cx="12" cy="16.2" r=".9" fill="#C9D3DF" opacity=".7" />
-            <circle cx="18" cy="15.3" r=".9" fill="#C9D3DF" opacity=".7" />
-            <circle cx="21" cy="7.2" r="3" fill="url(#nx-hat-fur)" />
+            <path d="M3.5 14C5 6 11 2 17 5.5c2.6 1.5 4 4.6 4 8.5Z" fill="#C8312B" />
+            <rect x="1.5" y="13" width="21" height="5" rx="2.5" fill="#FFFFFF" />
+            <circle cx="20.5" cy="6.5" r="2.6" fill="#FFFFFF" />
         </svg>
     );
 }
-

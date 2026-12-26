@@ -28,6 +28,7 @@ const fillAccountAndContinue = async (user) => {
     await user.type(screen.getByPlaceholderText("712 345 678"), "712345678");
     await user.type(byLabel("auth.passwordLabel"), "supersecret1");
     await user.type(byLabel("auth.confirmPasswordLabel"), "supersecret1");
+    fireEvent.change(screen.getByLabelText(/^age\.dateOfBirth/), { target: { value: "1995-05-05" } });
     await user.click(screen.getByLabelText(/terms_accepted|auth\.termsPrefix/i, { selector: "input" }));
     await user.click(screen.getByRole("button", { name: "auth.continueToVerification" }));
 };

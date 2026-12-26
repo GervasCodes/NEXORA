@@ -4,6 +4,8 @@ import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import Button from "./ui/Button";
 import PhoneInput from "./PhoneInput";
+import Input from "./ui/Input";
+import { ageFromDateOfBirth, MINIMUM_AGE } from "../utils/age";
 import UsernameField from "./UsernameField";
 import { isValidUsernameFormat, randomSuggestionDigits, suggestUsername } from "../utils/username";
 
@@ -22,6 +24,7 @@ export default function GoogleCompleteProfile({ ticket, profile, referralCode = 
     const [phone, setPhone] = useState("");
     const [username, setUsername] = useState("");
     const [usernameStatus, setUsernameStatus] = useState("idle");
+    const [dateOfBirth, setDateOfBirth] = useState("");
     const [termsAccepted, setTermsAccepted] = useState(false);
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
@@ -37,6 +40,9 @@ export default function GoogleCompleteProfile({ ticket, profile, referralCode = 
         }
         if (usernameStatus === "checking") return setError(t("username.stillChecking"));
         if (phone.replace(/[^\d]/g, "").length < 7) return setError(t("auth.invalidPhoneError"));
+        const age = ageFromDateOfBirth(dateOfBirth);
+        if (age === null) return setError(t("age.invalid"));
+        if (age < MINIMUM_AGE) return setError(t("age.tooYoung", { age: MINIMUM_AGE }));
         if (!termsAccepted) return setError(t("auth.termsRequiredError"));
 
         setSubmitting(true);
@@ -45,6 +51,7 @@ export default function GoogleCompleteProfile({ ticket, profile, referralCode = 
             phone,
             username: name,
             terms_accepted: true,
+            date_of_birth: dateOfBirth,
             ...(referralCode ? { referral_code: referralCode } : {})
         });
         setSubmitting(false);
@@ -77,6 +84,15 @@ export default function GoogleCompleteProfile({ ticket, profile, referralCode = 
                     <PhoneInput id="googlePhone" value={phone} onChange={setPhone} required />
                     <p className="mt-1 text-xs text-ash">{t("auth.phoneHint")}</p>
                 </div>
+
+                <Input
+                    label={t("age.dateOfBirth")}
+                    type="date"
+                    required
+                    autoComplete="bday"
+                    value={dateOfBirth}
+                    onChange={(e) => setDateOfBirth(e.target.value)}
+                />
 
                 <div className="flex items-start gap-2">
                     <input

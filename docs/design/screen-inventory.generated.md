@@ -4,7 +4,7 @@
 > The Guard column is the client-side wrapper only (user-experience routing, not security); the backend enforces roles.
 > Test = the component name appears in a frontend test file (a name search, not coverage).
 
-Route entries: **160**. Page files: **140**.
+Route entries: **162**. Page files: **142**.
 
 | Route | Guard | Component | Source file | Redirect | Test |
 |---|---|---|---|---|---|
@@ -18,6 +18,7 @@ Route entries: **160**. Page files: **140**.
 | `/services/:slug` | public | ServiceDetail | `pages/ServiceDetail.jsx` |  | N |
 | `/stores/:slug` | public | StorePage | `pages/StorePage.jsx` |  | Y |
 | `/login` | public | Login | `pages/Login.jsx` |  | Y |
+| `/settings` | public | Settings | `pages/Settings.jsx` |  | N |
 | `/register` | public | Register | `pages/Register.jsx` |  | Y |
 | `/forgot-password` | public | ForgotPassword | `pages/ForgotPassword.jsx` |  | N |
 | `/cart` | buyer | Cart | `pages/Cart.jsx` |  | Y |
@@ -52,9 +53,10 @@ Route entries: **160**. Page files: **140**.
 | `/group-buys/:id` | public | GroupBuyDetail | `pages/GroupBuyDetail.jsx` |  | Y |
 | `/affiliate` | buyer | Affiliate | `pages/Affiliate.jsx` |  | N |
 | `/live-selling` | public | LiveSelling | `pages/LiveSelling.jsx` |  | N |
+| `/assistant` | public | AssistantPage | `pages/AssistantPage.jsx` |  | N |
 | `/messages` | auth | Messages | `pages/Messages.jsx` |  | Y |
 | `/messages/:id` | auth | ConversationThread | `pages/ConversationThread.jsx` |  | Y |
-| `/account` | auth | Account | `pages/Account.jsx` |  | N |
+| `/account` | auth | Account | `pages/Account.jsx` |  | Y |
 | `/business-tools` | public | BusinessToolsPricing | `pages/BusinessToolsPricing.jsx` |  | N |
 | `/business` | seller | BusinessToolsLayout | `components/BusinessToolsLayout.jsx` |  | N |
 | `/business/` | seller |  |  | `/business/stock` |  |

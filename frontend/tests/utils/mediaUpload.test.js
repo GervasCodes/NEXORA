@@ -1,9 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../src/api/client", () => ({ default: { post: vi.fn() } }));
-import api from "../../src/api/client";
 
-import { uploadToCloudinary, uploadMediaItem, shouldRelay, uploadErrorKey, UPLOAD_ERR } from "../../src/utils/mediaUpload";
+import { uploadToCloudinary, uploadErrorKey, UPLOAD_ERR } from "../../src/utils/mediaUpload";
 
 const sign = { uploadUrl: "https://api.cloudinary.com/v1_1/demo/image/upload", apiKey: "k", signature: "s", params: { timestamp: 1, folder: "f", allowed_formats: "jpg" }, chunkBytes: 6 * 1024 * 1024 };
 const file = { size: 1000, slice: () => ({}) };
@@ -110,50 +109,5 @@ describe("uploadErrorKey", () => {
     });
     it("returns null for unknown errors so the server's own message is shown", () => {
         expect(uploadErrorKey(new Error("whatever"))).toBeNull();
-    });
-});
-
-
-describe("server-relay fallback", () => {
-    it("relays only when the browser could not reach Cloudinary", () => {
-        expect(shouldRelay({ code: UPLOAD_ERR.BLOCKED })).toBe(true);
-        expect(shouldRelay({ code: UPLOAD_ERR.NETWORK })).toBe(true);
-        expect(shouldRelay({ code: "ERR_NETWORK" })).toBe(true);
-        expect(shouldRelay({ response: { status: 503 } })).toBe(true);
-        expect(shouldRelay({ code: UPLOAD_ERR.TOO_LARGE })).toBe(false);
-        expect(shouldRelay({ code: UPLOAD_ERR.BAD_TYPE })).toBe(false);
-        expect(shouldRelay({ code: UPLOAD_ERR.CANCELLED, cancelled: true })).toBe(false);
-        expect(shouldRelay({ response: { status: 400 } })).toBe(false);
-    });
-
-    it("falls back to the API when the direct upload is blocked, and reports progress", async () => {
-        api.post.mockReset();
-        api.post
-            .mockResolvedValueOnce({ data: { data: sign } })                  // /media/sign
-            .mockResolvedValueOnce({ data: { data: { id: 9 } } });            // /media/upload (relay)
-        // direct upload blocked by CSP
-        behaviours = [{ type: "network", beforeError: () => {
-            const ev = new Event("securitypolicyviolation");
-            ev.violatedDirective = "connect-src";
-            ev.blockedURI = "https://api.cloudinary.com/x";
-            document.dispatchEvent(ev);
-        } }];
-        const blob = new Blob(["abc"], { type: "image/jpeg" });
-        Object.defineProperty(blob, "size", { value: 1000 });
-        const onProgress = vi.fn();
-        const { v } = await settle(uploadMediaItem(5, "image", blob, null, { onProgress }));
-        expect(v).toEqual({ id: 9 });
-        expect(api.post.mock.calls[1][0]).toBe("/products/5/media/upload");
-        expect(api.post.mock.calls[1][2].uploadInline).toBe(true);
-        expect(onProgress).toHaveBeenCalledWith(0);
-    });
-
-    it("does not relay a file the server would also refuse", async () => {
-        api.post.mockReset();
-        api.post.mockResolvedValueOnce({ data: { data: sign } });
-        behaviours = [{ type: "status", status: 413, message: "too large" }];
-        const { e } = await settle(uploadMediaItem(5, "image", { size: 1000 }, null, {}));
-        expect(e.code).toBe(UPLOAD_ERR.TOO_LARGE);
-        expect(api.post).toHaveBeenCalledTimes(1);
     });
 });

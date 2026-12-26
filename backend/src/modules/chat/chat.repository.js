@@ -1,4 +1,5 @@
 const db = require("../../config/db");
+const { encryptText, decryptText } = require("../../utils/messageCrypto");
 
 // otherRole is 'seller' or 'delivery_agent' - determines which column holds
 // the non-buyer participant, and which context column (product vs order) applies.
@@ -180,7 +181,7 @@ exports.findConversationsByUser = async (userId, { archived = false } = {}) => {
         FROM conversations c
         LEFT JOIN products p ON p.id = c.product_id
         LEFT JOIN orders o ON o.id = c.order_id
-        JOIN users buyer ON buyer.id = c.buyer_id
+        LEFT JOIN users buyer ON buyer.id = c.buyer_id
         LEFT JOIN users seller ON seller.id = c.seller_id
         LEFT JOIN users agent ON agent.id = c.delivery_agent_id
         WHERE (c.buyer_id = ? OR c.seller_id = ? OR c.delivery_agent_id = ?)
@@ -208,7 +209,7 @@ exports.findConversationsByUser = async (userId, { archived = false } = {}) => {
     push3();
 
     const [rows] = await db.query(sql, params);
-    return rows;
+    return rows.map((row) => ({ ...row, last_message: decryptText(row.last_message) }));
 };
 
 // Total unread-message count across every conversation the user is a
@@ -259,7 +260,7 @@ exports.createMessage = async (conversationId, senderId, message, attachment, re
         [
             conversationId,
             senderId,
-            message || "",
+            encryptText(message || ""),
             replyToId || null,
             attachment?.url || null,
             attachment?.type || null,
@@ -287,7 +288,7 @@ exports.findMessages = async (conversationId, clearedAt) => {
         ORDER BY m.created_at ASC`,
         clearedAt ? [conversationId, clearedAt] : [conversationId]
     );
-    return rows;
+    return rows.map((row) => ({ ...row, message: decryptText(row.message), reply_message: decryptText(row.reply_message) }));
 };
 
 // Every reaction row for every (non-tombstoned) message in the given
@@ -351,31 +352,34 @@ exports.findReactionsForMessage = async (messageId) => {
     return rows;
 };
 
-// Bounded LIKE search within one conversation - see the comment on
-// idx_messages_conversation_created in migration 060 for why this isn't
-// FULLTEXT. `clearedAt` is applied the same way as findMessages(), so a
-// search never surfaces something the user has "cleared" from view.
-//
-// The search term is escaped before being wrapped in %...% - otherwise a
-// literal "%" or "_" typed by the user (e.g. "50% off", "SAVE_10") would
-// be reinterpreted by MySQL as a LIKE wildcard instead of matched as
-// plain text, silently broadening the results. Backslash is escaped too
-// since it's what makes the escaping itself work (and MySQL's LIKE
-// treats backslash as its own escape character by default).
-const escapeLikePattern = (str) => str.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+// Message text is encrypted in the database, so SQL cannot match it: the newest
+// messages are decrypted and filtered here, within fixed bounds.
+const SEARCH_WINDOW = 2000;
+const SEARCH_RESULTS = 50;
+const filterByText = (rows, query) => {
+    const needle = String(query).toLowerCase();
+    const matches = [];
+    for (const row of rows) {
+        const message = decryptText(row.message) || "";
+        if (message.toLowerCase().includes(needle)) matches.push({ ...row, message });
+        if (matches.length === SEARCH_RESULTS) break;
+    }
+    return matches;
+};
 
+// `clearedAt` is applied the same way as findMessages(), so a search never
+// surfaces something the user has "cleared" from view.
 exports.searchMessages = async (conversationId, query, clearedAt) => {
-    const likePattern = `%${escapeLikePattern(query)}%`;
     const [rows] = await db.query(
         `SELECT id, sender_id, message, attachment_url, attachment_type, attachment_name, created_at
         FROM messages
-        WHERE conversation_id = ? AND is_deleted = 0 AND message LIKE ?
+        WHERE conversation_id = ? AND is_deleted = 0
         ${clearedAt ? "AND created_at > ?" : ""}
         ORDER BY created_at DESC
-        LIMIT 50`,
-        clearedAt ? [conversationId, likePattern, clearedAt] : [conversationId, likePattern]
+        LIMIT ${SEARCH_WINDOW}`,
+        clearedAt ? [conversationId, clearedAt] : [conversationId]
     );
-    return rows;
+    return filterByText(rows, query);
 };
 
 // Cross-conversation search (Phase 8, UI/UX remediation) - same
@@ -387,36 +391,37 @@ exports.searchMessages = async (conversationId, query, clearedAt) => {
 // UI can deep-link straight into the right thread without a second
 // round trip.
 exports.searchMessagesAcrossConversations = async (userId, query) => {
-    const likePattern = `%${escapeLikePattern(query)}%`;
     const [rows] = await db.query(
         `SELECT
             m.id, m.conversation_id, m.sender_id, m.message,
             m.attachment_url, m.attachment_type, m.attachment_name, m.created_at,
             CASE
                 WHEN c.buyer_id = ? THEN COALESCE(seller.first_name, agent.first_name)
-                ELSE buyer.first_name
+                WHEN c.seller_id = ? THEN COALESCE(buyer.first_name, agent.first_name)
+                ELSE COALESCE(buyer.first_name, seller.first_name)
             END AS other_first_name,
             CASE
                 WHEN c.buyer_id = ? THEN COALESCE(seller.last_name, agent.last_name)
-                ELSE buyer.last_name
+                WHEN c.seller_id = ? THEN COALESCE(buyer.last_name, agent.last_name)
+                ELSE COALESCE(buyer.last_name, seller.last_name)
             END AS other_last_name
         FROM messages m
         JOIN conversations c ON c.id = m.conversation_id
-        JOIN users buyer ON buyer.id = c.buyer_id
+        LEFT JOIN users buyer ON buyer.id = c.buyer_id
         LEFT JOIN users seller ON seller.id = c.seller_id
         LEFT JOIN users agent ON agent.id = c.delivery_agent_id
         WHERE (c.buyer_id = ? OR c.seller_id = ? OR c.delivery_agent_id = ?)
-        AND m.is_deleted = 0 AND m.message LIKE ?
+        AND m.is_deleted = 0
         AND NOT (
             (c.buyer_id = ? AND c.buyer_deleted_at IS NOT NULL AND m.created_at <= c.buyer_deleted_at) OR
             (c.seller_id = ? AND c.seller_deleted_at IS NOT NULL AND m.created_at <= c.seller_deleted_at) OR
             (c.delivery_agent_id = ? AND c.agent_deleted_at IS NOT NULL AND m.created_at <= c.agent_deleted_at)
         )
         ORDER BY m.created_at DESC
-        LIMIT 50`,
-        [userId, userId, userId, userId, userId, likePattern, userId, userId, userId]
+        LIMIT ${SEARCH_WINDOW}`,
+        [userId, userId, userId, userId, userId, userId, userId, userId, userId, userId]
     );
-    return rows;
+    return filterByText(rows, query);
 };
 
 exports.findMessageById = async (messageId) => {
@@ -464,5 +469,50 @@ exports.findReplyTarget = async (conversationId, messageId) => {
         FROM messages WHERE id = ? AND conversation_id = ?`,
         [messageId, conversationId]
     );
-    return rows[0] || null;
+    return rows[0] ? { ...rows[0], message: decryptText(rows[0].message) } : null;
+};
+
+// Who is involved in an order: the buyer, every seller with items in it (including the
+// per-seller sub-orders of a split order) and the delivery providers assigned to it.
+exports.findOrderParties = async (orderId) => {
+    const [orders] = await db.query("SELECT id, buyer_id FROM orders WHERE id = ?", [orderId]);
+    if (!orders[0]) return null;
+    const [sellers] = await db.query(
+        `SELECT DISTINCT oi.seller_id FROM order_items oi
+        JOIN orders o ON o.id = oi.order_id
+        WHERE o.id = ? OR o.parent_order_id = ?`,
+        [orderId, orderId]
+    );
+    const [agents] = await db.query(
+        `SELECT d.agent_id FROM deliveries d
+        JOIN orders o ON o.id = d.order_id
+        WHERE (o.id = ? OR o.parent_order_id = ?) AND d.status <> 'failed'
+        ORDER BY d.id DESC`,
+        [orderId, orderId]
+    );
+    return {
+        buyerId: orders[0].buyer_id,
+        sellerIds: sellers.map((r) => r.seller_id),
+        agentIds: agents.map((r) => r.agent_id)
+    };
+};
+
+const PARTY_COLUMN = { buyer: "buyer_id", seller: "seller_id", delivery_agent: "delivery_agent_id" };
+
+// `parties` is exactly two of { buyer, seller, delivery_agent } -> user id. Column names come
+// from the fixed map above, never from input.
+exports.findOrCreateOrderConversation = async (parties, orderId) => {
+    const roles = Object.keys(PARTY_COLUMN).filter((role) => parties[role]);
+    const columns = roles.map((role) => PARTY_COLUMN[role]);
+    const ids = roles.map((role) => parties[role]);
+    const [existing] = await db.query(
+        `SELECT * FROM conversations WHERE order_id = ? AND ${columns.map((c) => `${c} = ?`).join(" AND ")} LIMIT 1`,
+        [orderId, ...ids]
+    );
+    if (existing[0]) return existing[0];
+    const [result] = await db.query(
+        `INSERT INTO conversations (order_id, ${columns.join(", ")}) VALUES (?, ?, ?)`,
+        [orderId, ...ids]
+    );
+    return exports.findConversationById(result.insertId);
 };

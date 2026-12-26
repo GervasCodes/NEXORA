@@ -62,6 +62,10 @@ exports.sanitizePhotoEdits = (raw) => {
         brightness: clamp(e.brightness, -100, 100, 0),
         contrast: clamp(e.contrast, -100, 100, 0),
         saturation: clamp(e.saturation, -100, 100, 0),
-        filter: FILTERS.has(e.filter) ? e.filter : "none"
+        filter: FILTERS.has(e.filter) ? e.filter : "none",
+        warmth: clamp(e.warmth, -100, 100, 0),
+        flipH: e.flipH === true,
+        flipV: e.flipV === true,
+        auto: e.auto === true
     };
 };

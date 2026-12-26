@@ -54,10 +54,24 @@ exports.findByPhone = async (phone) => {
 // FALSE and surface the reason on the full-screen suspended page.
 exports.findAccountStatusById = async (id) => {
     const [rows] = await db.query(
-        "SELECT role, is_active, deleted_at, suspended_at, suspension_reason, token_version, last_active_at FROM users WHERE id = ?",
+        "SELECT role, is_active, deleted_at, suspended_at, suspension_reason, token_version, last_active_at, age_verified_at, age_restricted_at FROM users WHERE id = ?",
         [id]
     );
     return rows[0];
+};
+
+// Age verification (migration 167). The first answer wins: neither statement can overwrite
+// an account that was already verified or restricted.
+exports.saveAgeVerification = async (id, dateOfBirth) => {
+    const [result] = await db.query(
+        "UPDATE users SET date_of_birth = ?, age_verified_at = NOW() WHERE id = ? AND age_verified_at IS NULL AND age_restricted_at IS NULL",
+        [dateOfBirth, id]
+    );
+    return result.affectedRows > 0;
+};
+
+exports.restrictForAge = async (id) => {
+    await db.query("UPDATE users SET age_restricted_at = NOW() WHERE id = ? AND age_verified_at IS NULL", [id]);
 };
 
 // Revenue & Product Enhancements roadmap - "active users" metric.
@@ -151,8 +165,8 @@ exports.createUser = async (user, conn) => {
     // moment of acceptance.
     const [result] = await runner(conn).query(
         `INSERT INTO users
-        (first_name,last_name,email,phone,password,role,account_verification_status,account_verification_submitted_at,vehicle_type,vehicle_plate_number,terms_accepted_at,terms_version,seller_mode,username,google_sub,auth_provider,trial_started_at,trial_ends_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,${trialStartSql},${trialEndSql})`,
+        (first_name,last_name,email,phone,password,role,account_verification_status,account_verification_submitted_at,vehicle_type,vehicle_plate_number,terms_accepted_at,terms_version,seller_mode,username,google_sub,auth_provider,date_of_birth,age_verified_at,trial_started_at,trial_ends_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,${trialStartSql},${trialEndSql})`,
         [
             first_name,
             last_name,
@@ -169,7 +183,9 @@ exports.createUser = async (user, conn) => {
             toolsOnly ? "business_tools" : "marketplace",
             username,
             google_sub || null,
-            auth_provider || "password"
+            auth_provider || "password",
+            user.date_of_birth || null,
+            user.date_of_birth ? new Date() : null
         ]
     );
 

@@ -2,6 +2,8 @@
 
 import termsOfService from "../legal/terms-of-service.md?raw";
 import privacyPolicy from "../legal/privacy-policy.md?raw";
+import dataProtectionPolicy from "../legal/data-protection-policy.md?raw";
+import ageOfConsent from "../legal/age-of-consent.md?raw";
 import refundPolicy from "../legal/refund-policy.md?raw";
 import cookiePolicy from "../legal/cookie-policy.md?raw";
 import vendorAgreement from "../legal/vendor-agreement.md?raw";
@@ -21,6 +23,18 @@ export const LEGAL_DOCS = {
         title: "Privacy Policy",
         shortTitle: "Privacy",
         content: privacyPolicy
+    },
+    "data-protection-policy": {
+        audience: ["buyers", "sellers", "delivery"],
+        title: "Data Protection Policy",
+        shortTitle: "Data Protection",
+        content: dataProtectionPolicy
+    },
+    "age-of-consent": {
+        audience: ["buyers", "sellers", "delivery"],
+        title: "Age of Consent",
+        shortTitle: "Age",
+        content: ageOfConsent
     },
     // (Legal & Consumer Trust): the refund rules used to live
     // only inside terms-of-service.md Section 5. They're now a standalone

@@ -7,11 +7,8 @@ import { useUnreadMessagesCount } from "../hooks/useUnreadMessagesCount";
 import SearchBox from "./SearchBox";
 import NotificationBell from "./NotificationBell";
 import Button from "./ui/Button";
-import ThemeToggle from "./ThemeToggle";
-import ThemeMenu from "./ThemeMenu";
-import ThemePicker from "./ThemePicker";
 import LanguageToggle from "./LanguageToggle";
-import { NAV_ICON_BY_PATH, BrowseIcon, CartIcon, HomeIcon, SignInIcon, SignOutIcon } from "./NavIcons";
+import { NAV_ICON_BY_PATH, BrowseIcon, CartIcon, HomeIcon, SettingsIcon, SignInIcon, SignOutIcon } from "./NavIcons";
 import ConfirmDialog from "./ConfirmDialog";
 import ToolsMenu from "./ToolsMenu";
 import HolidayToggle from "./HolidayToggle";
@@ -305,8 +302,12 @@ export default function Header() {
                     ) : !user ? (
                         <>
                             <LanguageToggle />
-                            <ThemeToggle />
-                            <ThemeMenu />
+                            <IconNavLink
+                                to="/settings"
+                                label={t("settings.title")}
+                                icon={SettingsIcon}
+                                active={isActive("/settings")}
+                            />
                             <IconNavLink
                                 to="/login"
                                 label={t("nav.signIn")}
@@ -465,8 +466,14 @@ export default function Header() {
                         ) : !user ? (
                             <>
                                 <LanguageToggle variant="row" />
-                                <ThemeToggle variant="row" />
-                                <ThemePicker className="py-2" />
+                                <Link
+                                    to="/settings"
+                                    onClick={() => setMenuOpen(false)}
+                                    className="py-3 flex items-center gap-3 text-sm font-medium"
+                                >
+                                    <SettingsIcon className="w-[18px] h-[18px] shrink-0" />
+                                    {t("settings.title")}
+                                </Link>
                             <div className="py-3 flex items-center gap-3">
                                 <Link
                                     to="/login"

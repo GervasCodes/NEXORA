@@ -6,7 +6,7 @@
 // 2026-10-26: all legal documents are now presented on one /terms page.
 module.exports = {
     // Terms of Service + Privacy Policy accepted at registration / Google sign-up.
-    REGISTRATION_TERMS_VERSION: "2026-10-26",
+    REGISTRATION_TERMS_VERSION: "2026-12-25",
     // Terms + Privacy + Refund Policy accepted at checkout.
-    CHECKOUT_TERMS_VERSION: "2026-10-26"
+    CHECKOUT_TERMS_VERSION: "2026-12-25"
 };

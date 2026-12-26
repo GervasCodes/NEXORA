@@ -18,6 +18,7 @@
 
 // Every var referenced anywhere in src/, database/seed.js, or
 // server.js - kept in sync with .env.example (same source list).
+const { parseKey } = require("../utils/messageCrypto");
 const KNOWN_VARS = [
     "PORT", "NODE_ENV", "CORS_ORIGIN", "LOG_LEVEL",
     // Count of reverse-proxy hops in front of the app, for Express's
@@ -102,7 +103,9 @@ const KNOWN_VARS = [
     // Dedicated key for encrypting stored payer phone numbers (utils/phoneEncryption.js).
     "PHONE_ENCRYPTION_KEY", "PHONE_ENCRYPTION_KEY_ID", "PHONE_ENCRYPTION_KEY_PREVIOUS",
     // Phase 0 (production hardening): short-lived caches and the Redis keep-alive ping.
-    "AUTH_STATUS_CACHE_TTL_MS", "REDIS_PING_INTERVAL_MS", "MEMORY_CACHE_IN_TESTS"
+    "AUTH_STATUS_CACHE_TTL_MS", "REDIS_PING_INTERVAL_MS", "MEMORY_CACHE_IN_TESTS",
+    "DB_CLIENT", "DB_PG_STATEMENT_SAVEPOINTS", "DB_PG_LOG_SQL",
+    "MESSAGE_ENCRYPTION_KEY"
 ];
 
 // Vars whose complete absence should be called out explicitly, not just
@@ -202,6 +205,14 @@ exports.fatal = () => {
         );
     }
 
+    const dbClient = (process.env.DB_CLIENT || "mysql").toLowerCase();
+    if (!["mysql", "postgres"].includes(dbClient)) {
+        problems.push(`DB_CLIENT="${process.env.DB_CLIENT}" is not "mysql" or "postgres"`);
+    }
+    if (dbClient === "postgres" && String(process.env.DB_PORT || "") === "3306") {
+        problems.push("DB_CLIENT=postgres but DB_PORT is 3306 (the MySQL port) - point DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME at the PostgreSQL service");
+    }
+
     if (nodeEnv !== "production" && dbHost && !LOCAL_DB_HOSTS.has(dbHost) && process.env.ALLOW_NON_LOCAL_DEV_DB !== "true") {
         problems.push(
             `NODE_ENV is "${nodeEnv || "(unset)"}" (not production) but DB_HOST is not local. A non-production process ` +
@@ -224,6 +235,11 @@ exports.mandatoryProblems = () => {
     const problems = [];
     const env = process.env;
     if (env.NODE_ENV !== "production") return problems;
+    try {
+        if (!parseKey(env.MESSAGE_ENCRYPTION_KEY)) problems.push("MESSAGE_ENCRYPTION_KEY is not set - chat messages would be stored unencrypted");
+    } catch (error) {
+        problems.push(error.message);
+    }
     if (String(env.DB_SSL).toLowerCase() === "true"
         && !env.DB_SSL_CA && !env.DB_SSL_CA_PATH && env.DB_SSL_REJECT_UNAUTHORIZED !== "true") {
         problems.push("DB_SSL is on but the database certificate is not verified (set DB_SSL_CA or DB_SSL_CA_PATH, or DB_SSL_REJECT_UNAUTHORIZED=true)");

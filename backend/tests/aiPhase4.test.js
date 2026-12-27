@@ -18,3 +18,8 @@ test("long chats keep a digest plus the latest messages", async () => {
     expect(history).toHaveLength(12);
     expect(history[0].content).toContain("m0");
 });
+
+it("removes page placeholders, tags and arrows but keeps real text", () => {
+    expect(cleanReply("Track it at /orders/<id>/tracking.<br>Open Orders -> Track. Help is 24/7."))
+        .toBe("Track it at /orders.\nOpen Orders, Track. Help is 24/7.");
+});

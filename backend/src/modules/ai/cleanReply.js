@@ -1,5 +1,10 @@
 // Turns model markdown into plain text without touching prices, times or paths.
+// Also removes leftovers such as <br> or the "/<id>" placeholders copied from page addresses.
 module.exports = (text) => String(text || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/\/<[^<>\n]*>(\/[a-z-]+)*/gi, "")
+    .replace(/<\/?[a-z][^<>\n]*>/gi, "")
+    .replace(/\s*(->|=>|→)\s*/g, ", ")
     .replace(/^\s*```.*$/gm, "")
     .replace(/^\s*\|?[\s:|-]*-{3,}[\s:|-]*$/gm, "")
     .replace(/^\s*\|(.*)\|\s*$/gm, (_, row) => row.split("|").map((c) => c.trim()).join(", "))
@@ -10,5 +15,6 @@ module.exports = (text) => String(text || "")
     .replace(/__([^_\n]+)__/g, "$1")
     .replace(/(^|[\s(])\*([^*\s][^*\n]*?)\*(?=[\s).,!?:;]|$)/gm, "$1$2")
     .replace(/`([^`\n]+)`/g, "$1")
+    .replace(/\*\*|`/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

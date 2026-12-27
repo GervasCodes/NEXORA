@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const deliveryService = require("./delivery.service");
 
 exports.getAvailableForPickup = async (req, res) => {
@@ -12,7 +13,7 @@ exports.getAvailableForPickup = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -33,7 +34,7 @@ exports.claimDelivery = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -50,7 +51,7 @@ exports.getMyDeliveries = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -70,7 +71,7 @@ exports.getDelivery = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -85,7 +86,7 @@ exports.setOnlineStatus = async (req, res) => {
         return res.json({ success: true, message: `Marked ${isOnline ? "online" : "offline"}` });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -100,7 +101,7 @@ exports.getOnlineStatus = async (req, res) => {
         return res.json({ success: true, data: status });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -124,7 +125,7 @@ exports.rateDelivery = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -141,7 +142,7 @@ exports.getMyRatingSummary = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -174,7 +175,7 @@ exports.updateDeliveryStatus = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -188,6 +189,6 @@ exports.confirmPickupPhoto = async (req, res) => {
         await deliveryService.confirmPickupPhoto(req.params.orderId, req.user.id, req.file);
         return res.json({ success: true, message: "Pickup photo recorded" });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

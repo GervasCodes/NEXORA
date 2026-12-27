@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const walletService = require("./wallet.service");
 
 exports.getWallet = async (req, res) => {
@@ -12,7 +13,7 @@ exports.getWallet = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -36,7 +37,7 @@ exports.requestWithdrawal = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -53,7 +54,7 @@ exports.getMyWithdrawals = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

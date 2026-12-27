@@ -138,14 +138,14 @@ describe("ai.service.chat", () => {
         expect(complete.mock.calls[0][0].system).toMatch(/signed out/);
     });
 
-    it("still caps history to the last 6 turns", async () => {
+    it("still caps history to the last 12 turns", async () => {
         const complete = jest.fn().mockResolvedValue({ text: "ok", inputTokens: 1, outputTokens: 1 });
         registry.getActiveProvider.mockReturnValue({ complete });
-        const history = Array.from({ length: 10 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `m${i}` }));
+        const history = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `m${i}` }));
 
         await aiService.chat({ userId: 5, message: "next", history });
 
-        expect(complete.mock.calls[0][0].messages).toHaveLength(7);
+        expect(complete.mock.calls[0][0].messages).toHaveLength(13);
     });
 
     it("does not call the model when the knowledge pack is empty, and uses the fallback", async () => {

@@ -33,6 +33,8 @@ const deliveryRoutes = require("./modules/delivery/delivery.routes");
 const reviewRoutes = require("./modules/review/review.routes");
 const notificationRoutes = require("./modules/notification/notification.routes");
 const chatRoutes = require("./modules/chat/chat.routes");
+const portfolioRoutes = require("./modules/portfolio/portfolio.routes");
+const quoteRoutes = require("./modules/quote/quote.routes");
 const pushRoutes = require("./modules/push/push.routes");
 const adminRoutes = require("./modules/admin/admin.routes");
 const adminNotificationRoutes = require("./modules/adminNotification/adminNotification.routes");
@@ -416,6 +418,8 @@ app.use("/api/v1/business-tools", businessToolsRoutes);
 app.use("/api/v1/reviews", reviewRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/chat", chatRoutes);
+app.use("/api/v1/portfolio", portfolioRoutes);
+app.use("/api/v1/quotes", quoteRoutes);
 app.use("/api/v1/push", pushRoutes);
 // Must be mounted BEFORE /api/v1/admin: it's a more specific prefix of
 // that path, and Express falls through an unmatched router to the next

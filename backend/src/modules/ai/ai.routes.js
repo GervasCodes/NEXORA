@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const express = require("express");
 const router = express.Router();
 
@@ -31,7 +32,7 @@ const handle = (fn) => async (req, res) => {
     try {
         res.json({ success: true, data: (await fn(req)) || null });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 router.get("/conversations", authMiddleware, handle((req) => conversations.list(req.user.id)));

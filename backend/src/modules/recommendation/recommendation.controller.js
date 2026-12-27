@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const jwt = require("jsonwebtoken");
 const recommendationService = require("./recommendation.service");
 
@@ -25,7 +26,7 @@ exports.getForMe = async (req, res) => {
         const data = await recommendationService.getForBuyer(buyerId);
         res.json({ success: true, data });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -34,6 +35,6 @@ exports.getRelated = async (req, res) => {
         const data = await recommendationService.getRelatedToProduct(req.params.slug);
         res.json({ success: true, data });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: publicMessage(res, error) });
     }
 };

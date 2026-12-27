@@ -1,3 +1,4 @@
+const publicMessage = require("../utils/publicMessage");
 const sellerRepository = require("../modules/seller/seller.repository");
 const authRepository = require("../modules/auth/auth.repository");
 
@@ -50,7 +51,7 @@ module.exports = async (req, res, next) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

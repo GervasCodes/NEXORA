@@ -161,6 +161,7 @@ export default function LanguageToggle({ variant = "nav", className = "" }) {
                     <div
                         id="language-row-options"
                         role="menu"
+                        tabIndex={-1}
                         aria-label={menuLabel}
                         onKeyDown={onMenuKeyDown}
                         className="pb-2 pl-1"
@@ -193,6 +194,7 @@ export default function LanguageToggle({ variant = "nav", className = "" }) {
             {open && (
                 <div
                     role="menu"
+                    tabIndex={-1}
                     aria-label={menuLabel}
                     onKeyDown={onMenuKeyDown}
                     className="absolute right-0 mt-3 w-52 max-w-[90vw] glass-strong text-ink rounded-lg shadow-xl border border-line/60 p-1.5 animate-scale-in origin-top-right z-50"

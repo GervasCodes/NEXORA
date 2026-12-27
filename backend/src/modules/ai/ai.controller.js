@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const conversations = require("./conversation.service");
 const logger = require("../../utils/logger");
 const jwt = require("jsonwebtoken");
@@ -105,7 +106,7 @@ exports.explainOrderStatus = async (req, res) => {
         const result = await aiService.explainOrderStatus({ userId: req.user.id, orderId: req.params.id });
         res.json({ success: true, data: result });
     } catch (error) {
-        res.status(404).json({ success: false, message: error.message });
+        res.status(404).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -120,7 +121,7 @@ exports.explainProductForBuyer = async (req, res) => {
         const result = await aiService.explainProductForBuyer({ userId, slug: req.params.slug });
         res.json({ success: true, data: result });
     } catch (error) {
-        res.status(404).json({ success: false, message: error.message });
+        res.status(404).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -133,7 +134,7 @@ exports.explainBookingForBuyer = async (req, res) => {
         const result = await aiService.explainBookingForBuyer({ userId: req.user.id, bookingId: req.params.id });
         res.json({ success: true, data: result });
     } catch (error) {
-        res.status(404).json({ success: false, message: error.message });
+        res.status(404).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -187,7 +188,7 @@ exports.suggestAvailability = async (req, res) => {
     } catch (error) {
         // Mirrors availability.controller.js: a bad/unowned service id
         // is a 404, not a generic AI-unavailable 500.
-        res.status(404).json({ success: false, message: error.message });
+        res.status(404).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -214,7 +215,7 @@ exports.summarizeDispute = async (req, res) => {
         // Mirrors dispute.controller.js#getDetail: a bad/missing dispute
         // id is a 400 with the real error message, not a generic
         // AI-unavailable 500.
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -253,6 +254,6 @@ exports.suggestDisputeResolution = async (req, res) => {
         // Same reasoning as summarizeDispute above - a bad id or a
         // wrong-status dispute (already resolved/rejected/withdrawn)
         // returns its real message, not a generic 500.
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

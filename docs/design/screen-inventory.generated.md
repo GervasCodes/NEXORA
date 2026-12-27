@@ -4,7 +4,7 @@
 > The Guard column is the client-side wrapper only (user-experience routing, not security); the backend enforces roles.
 > Test = the component name appears in a frontend test file (a name search, not coverage).
 
-Route entries: **162**. Page files: **142**.
+Route entries: **163**. Page files: **143**.
 
 | Route | Guard | Component | Source file | Redirect | Test |
 |---|---|---|---|---|---|
@@ -88,6 +88,7 @@ Route entries: **162**. Page files: **142**.
 | `/seller/services` | seller | SellerServices | `pages/seller/SellerServices.jsx` |  | N |
 | `/seller/services/new` | seller | SellerServiceForm | `pages/seller/SellerServiceForm.jsx` |  | N |
 | `/seller/services/:id/edit` | seller | SellerServiceForm | `pages/seller/SellerServiceForm.jsx` |  | N |
+| `/seller/portfolio` | seller | SellerPortfolio | `pages/seller/SellerPortfolio.jsx` |  | N |
 | `/seller/availability` | seller | SellerAvailability | `pages/seller/SellerAvailability.jsx` |  | N |
 | `/seller/pricing` | seller | SellerPricing | `pages/seller/SellerPricing.jsx` |  | N |
 | `/seller/bookings` | seller | SellerBookings | `pages/seller/SellerBookings.jsx` |  | Y |

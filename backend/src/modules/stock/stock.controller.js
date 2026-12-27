@@ -1,7 +1,8 @@
+const publicMessage = require("../../utils/publicMessage");
 const stockService = require("./stock.service");
 
 const sendError = (res, error) => {
-    res.status(error.statusCode || 400).json({ success: false, message: error.message });
+    res.status(error.statusCode || 400).json({ success: false, message: publicMessage(res, error) });
 };
 
 const wrap = (fn) => async (req, res) => {

@@ -28,8 +28,9 @@ describe("holiday header accents, light version (Phase 0)", () => {
         expect(container.querySelector(".nx-holi-greet")).toBeNull();
     });
 
-    it("light New Year logo sparkle is not animated", () => {
+    it("New Year logo gets a still party hat, not the Santa hat", () => {
         const { container } = wrap(<LogoAccent mode="newyear" lite />);
-        expect(container.querySelector(".nx-holi-glint.nx-holi-lite")).not.toBeNull();
+        expect(container.querySelector("[data-holiday-party-hat]")).not.toBeNull();
+        expect(container.querySelector("[data-holiday-hat], .nx-holi-glint")).toBeNull();
     });
 });

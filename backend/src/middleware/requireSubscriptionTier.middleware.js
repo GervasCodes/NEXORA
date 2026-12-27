@@ -1,3 +1,4 @@
+const publicMessage = require("../utils/publicMessage");
 const trialService = require("../modules/subscription/trial.service");
 
 // Gate for the plan-only features (Analytics, AI seller insights, POS /
@@ -30,7 +31,7 @@ module.exports = async (req, res, next) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

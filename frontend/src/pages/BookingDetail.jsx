@@ -189,7 +189,9 @@ export default function BookingDetail() {
     // (UI/UX remediation) - reschedule is buyer-only (see
     // booking.service.js#rescheduleBooking's ownership check), under the
     // same status gate as cancel.
-    const canReschedule = !isProvider && CANCELLABLE.includes(booking.status);
+    // A custom quote booking has a single line with quantity 0: its date and price were agreed in chat.
+    const fromQuote = booking.items?.some((item) => Number(item.quantity) === 0);
+    const canReschedule = !isProvider && !fromQuote && CANCELLABLE.includes(booking.status);
 
     const handleConfirm = async () => {
         setBusy(true);
@@ -390,7 +392,7 @@ export default function BookingDetail() {
                 </div>
             </div>
 
-            {booking.items?.length > 0 && (
+            {booking.items?.length > 0 && !fromQuote && (
                 <ul className="divide-y divide-line border-y border-line mb-6">
                     {booking.items.map((item) => (
                         <li key={item.service_date} className="py-3 flex justify-between text-sm">

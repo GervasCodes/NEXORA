@@ -47,6 +47,7 @@ const groups = [
             { to: "/seller", label: "Overview", end: true },
             { to: "/seller/products", label: "Products", category: "product" },
             { to: "/seller/services", label: "Services", category: "service", selfGated: true },
+            { to: "/seller/portfolio", label: "Portfolio", labelKey: "portfolio.tab", category: "service", selfGated: true },
             { to: "/seller/availability", label: "Availability", category: "service", selfGated: true },
             { to: "/seller/pricing", label: "Pricing", category: "service", selfGated: true },
             { to: "/seller/collections", label: "Collections", category: "product" },

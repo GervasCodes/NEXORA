@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const sponsorshipService = require("./sponsorship.service");
 
 exports.getPricing = async (req, res) => {
@@ -7,7 +8,7 @@ exports.getPricing = async (req, res) => {
         return res.json({ success: true, data: pricing });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -26,7 +27,7 @@ exports.createCampaign = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -37,7 +38,7 @@ exports.getMyCampaigns = async (req, res) => {
         return res.json({ success: true, data: campaigns });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -48,7 +49,7 @@ exports.cancelCampaign = async (req, res) => {
         return res.json({ success: true, message: "Campaign cancelled", data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -59,7 +60,7 @@ exports.previewCancelCampaign = async (req, res) => {
         return res.json({ success: true, data: preview });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -71,6 +72,6 @@ exports.listAllCampaigns = async (req, res) => {
         return res.json({ success: true, data: campaigns });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

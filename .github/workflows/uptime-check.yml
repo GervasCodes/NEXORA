@@ -15,7 +15,14 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      SMS_GATEWAY_API_KEY: ${{ secrets.SMS_GATEWAY_API_KEY }}
+      SMS_GATEWAY_SECRET_KEY: ${{ secrets.SMS_GATEWAY_SECRET_KEY }}
+      SMS_GATEWAY_SENDER_ID: ${{ vars.SMS_GATEWAY_SENDER_ID }}
+      ALERT_PHONE: ${{ secrets.ALERT_PHONE }}
     steps:
+      - uses: actions/checkout@v4
+
       - name: Skip when no URL is configured
         id: config
         env:
@@ -56,7 +63,9 @@ jobs:
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
           else
-            gh issue create --repo "$GITHUB_REPOSITORY" --label uptime --title "Backend health check is failing" --body "$body"
+            gh issue create --repo "$GITHUB_REPOSITORY" --label uptime --assignee "$GITHUB_REPOSITORY_OWNER" --title "Backend health check is failing" --body "$body"
+            # One SMS per outage, not one every 10 minutes.
+            bash .github/scripts/alert-sms.sh "NEXORA is DOWN (health check status ${CODE:-none}). Check Render and Aiven."
           fi
 
       - name: Close the uptime issue on recovery
@@ -66,4 +75,5 @@ jobs:
         run: |
           for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --label uptime --state open --json number --jq '.[].number'); do
             gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Health check is back to 200."
+            bash .github/scripts/alert-sms.sh "NEXORA is back up."
           done

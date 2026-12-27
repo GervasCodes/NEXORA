@@ -14,6 +14,8 @@ process.env.CORS_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:5173";
 // contain.
 process.env.SELCOM_WEBHOOK_SECRET = process.env.SELCOM_WEBHOOK_SECRET || "test-selcom-secret";
 process.env.AZAMPAY_WEBHOOK_SECRET = process.env.AZAMPAY_WEBHOOK_SECRET || "test-azampay-secret";
+process.env.SNIPPE_SECRET_KEY = process.env.SNIPPE_SECRET_KEY || "test-snippe-key";
+process.env.SNIPPE_WEBHOOK_SECRET = process.env.SNIPPE_WEBHOOK_SECRET || "test-snippe-secret";
 // PawaPay callbacks are verified with public-key signatures (no static
 // secret); tests leave PAWAPAY_ALLOW_UNSIGNED_CALLBACKS unset unless a test
 // opts in.

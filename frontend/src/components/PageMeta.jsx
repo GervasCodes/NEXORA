@@ -3,7 +3,7 @@ import { SITE_NAME, SITE_URL, DEFAULT_DESCRIPTION, LANG_PARAM, buildHreflangLink
 import { useLanguage } from "../context/LanguageContext";
 
 // (Branding): dedicated 1200x630 Open Graph banner.
-const DEFAULT_IMAGE = "/og-banner.png";
+const DEFAULT_IMAGE = "/og-banner-v2.jpg";
 
 // Canonical URL: always the configured public origin + the normalized
 // path (no trailing slash, no query string). Query strings on this site

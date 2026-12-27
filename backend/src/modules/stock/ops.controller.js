@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const salesService = require("./sales.service");
 const expensesService = require("./expenses.service");
 const reports = require("./reports.service");
@@ -9,9 +10,10 @@ const wrap = (fn) => async (req, res) => {
         await fn(req, res);
     } catch (error) {
         if (res.headersSent) return res.end();
-        const body = { success: false, message: error.message };
+        res.status(error.statusCode || 400);
+        const body = { success: false, message: publicMessage(res, error) };
         if (error.code === "FEATURE_NOT_IN_PLAN") body.code = error.code;
-        return res.status(error.statusCode || 400).json(body);
+        return res.json(body);
     }
 };
 

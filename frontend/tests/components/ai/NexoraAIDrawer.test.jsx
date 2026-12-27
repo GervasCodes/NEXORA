@@ -155,6 +155,7 @@ describe("NexoraAIDrawer", () => {
         await userEvent.click(screen.getByRole("button", { name: /send/i }));
 
         expect(mockSendChatMessage).toHaveBeenCalledWith("where is my order", {
+            conversationId: null,
             history: [{ role: "assistant", content: en["assistant.welcome"] }],
             language: "en"
         });

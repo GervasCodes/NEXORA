@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const orderService = require("./order.service");
 const orderInvoiceService = require("./orderInvoice.service");
 
@@ -13,7 +14,7 @@ exports.downloadInvoice = async (req, res) => {
         // already sent (pdfkit may have started streaming) - only send
         // the JSON error if nothing has gone out yet.
         if (!res.headersSent) {
-            res.status(400).json({ success: false, message: error.message });
+            res.status(400).json({ success: false, message: publicMessage(res, error) });
         } else {
             res.end();
         }
@@ -33,7 +34,7 @@ exports.checkout = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -57,7 +58,7 @@ exports.getDeliveryEstimate = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -74,7 +75,7 @@ exports.getMyOrders = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -94,7 +95,7 @@ exports.getOrderDetail = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -111,7 +112,7 @@ exports.cancelOrder = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -128,7 +129,7 @@ exports.getSellerOrders = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -145,7 +146,7 @@ exports.getSellerOrderDetail = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -168,7 +169,7 @@ exports.updateOrderStatus = async (req, res) => {
         return res.status(400).json({
             success: false,
             code: error.code,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -187,7 +188,7 @@ exports.markPreorderReady = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -207,7 +208,7 @@ exports.requestPreorderBalance = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

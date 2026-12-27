@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const broadcastService = require("./broadcast.service");
 
 exports.preview = async (req, res) => {
@@ -5,7 +6,7 @@ exports.preview = async (req, res) => {
         const result = await broadcastService.previewAudience(req.body.segment);
         return res.json({ success: true, data: result });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -25,7 +26,7 @@ exports.send = async (req, res) => {
         });
         return res.json({ success: true, data: result });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -34,7 +35,7 @@ exports.getHistory = async (req, res) => {
         const data = await broadcastService.getHistory({ type: req.query.type });
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -43,7 +44,7 @@ exports.remove = async (req, res) => {
         await broadcastService.deleteBroadcast(req.params.id);
         return res.json({ success: true });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -52,6 +53,6 @@ exports.resend = async (req, res) => {
         const result = await broadcastService.queueResendBroadcast(req.params.id, req.user.id);
         return res.json({ success: true, data: result });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };

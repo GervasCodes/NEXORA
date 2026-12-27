@@ -1,3 +1,4 @@
+const publicMessage = require("../utils/publicMessage");
 const db = require("../config/db");
 const trialRepository = require("../modules/subscription/trial.repository");
 const subscriptionRepository = require("../modules/subscription/subscription.repository");
@@ -116,7 +117,7 @@ const requireFeature = (feature) => async (req, res, next) => {
         }
         return next();
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 

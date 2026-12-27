@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const couponService = require("./coupon.service");
 const cartService = require("../cart/cart.service");
 
@@ -11,6 +12,6 @@ exports.validate = async (req, res) => {
         const result = await couponService.validate(req.body.code, req.user.id, total);
         res.json({ success: true, data: result });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

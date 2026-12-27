@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const contentService = require("./content.service");
 
 exports.listPublished = async (req, res) => {
@@ -11,7 +12,7 @@ exports.listPublished = async (req, res) => {
         });
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -27,7 +28,7 @@ exports.getBySlug = async (req, res) => {
 
         return res.json({ success: true, data: { ...data, related } });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -37,7 +38,7 @@ exports.listCategoriesInUse = async (req, res) => {
         const data = await contentService.listCategoriesInUse();
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -46,7 +47,7 @@ exports.listAllAdmin = async (req, res) => {
         const data = await contentService.listAllAdmin();
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -56,7 +57,7 @@ exports.getByIdAdmin = async (req, res) => {
         if (!data) return res.status(404).json({ success: false, message: "Article not found" });
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -65,7 +66,7 @@ exports.create = async (req, res) => {
         const data = await contentService.create(req.user.id, req.body);
         return res.status(201).json({ success: true, message: "Article created", data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -74,7 +75,7 @@ exports.update = async (req, res) => {
         const data = await contentService.update(req.params.id, req.body);
         return res.json({ success: true, message: "Article updated", data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -83,6 +84,6 @@ exports.setStatus = async (req, res) => {
         const data = await contentService.setStatus(req.params.id, req.body.status);
         return res.json({ success: true, message: "Article status updated", data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

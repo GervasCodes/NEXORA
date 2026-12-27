@@ -13,6 +13,9 @@ import ChatWallpaperPicker from "../components/chat/ChatWallpaperPicker";
 import ThreadSkeleton from "../components/chat/ThreadSkeleton";
 import UnreadDivider from "../components/chat/UnreadDivider";
 import AttachmentPreview from "../components/chat/AttachmentPreview";
+import QuoteCard from "../components/chat/QuoteCard";
+import QuoteForm from "../components/chat/QuoteForm";
+import useChatQuotes from "../hooks/useChatQuotes";
 import useKeyboardViewport from "../hooks/useKeyboardViewport";
 import { countUnread, findFirstUnreadId, isLocalId, settleLocalMessage } from "../utils/chatThread";
 import PageMeta from "../components/PageMeta";
@@ -61,6 +64,29 @@ export default function ConversationThread() {
     // Kept separate from the generic `error` string below, which is also
     // reused for later send/react/delete failures unrelated to this.
     const [loadFailed, setLoadFailed] = useState(false);
+
+    const { quotes, canQuote, reload: reloadQuotes } = useChatQuotes(
+        id,
+        messages[messages.length - 1]?.id,
+        Boolean(sessionReady && (user?.role === "buyer" || user?.role === "seller"))
+    );
+    const [quoteFormOpen, setQuoteFormOpen] = useState(false);
+    const [quoteBusy, setQuoteBusy] = useState(false);
+
+    const respondToQuote = async (quote, action) => {
+        if (action !== "accept" && !window.confirm(t(`quote.confirm.${action}`))) return;
+        setQuoteBusy(true);
+        setError("");
+        try {
+            const { data } = await api.post(`/quotes/${quote.id}/${action}`);
+            if (action === "accept") navigate(`/bookings/${data.data.booking_id}`);
+        } catch (err) {
+            setError(extractErrorMessage(err));
+        } finally {
+            setQuoteBusy(false);
+            reloadQuotes();
+        }
+    };
 
     const bottomRef = useRef(null);
     const cameraInputRef = useRef(null);
@@ -790,6 +816,17 @@ export default function ConversationThread() {
                                 onDiscard={handleDiscard}
                                 onJumpToReply={jumpToMessage}
                             />
+                            {!m.is_deleted && quotes.filter((q) => q.message_id === m.id).map((q) => (
+                                <QuoteCard
+                                    key={q.id}
+                                    quote={q}
+                                    userId={user.id}
+                                    busy={quoteBusy}
+                                    onAccept={(quote) => respondToQuote(quote, "accept")}
+                                    onDecline={(quote) => respondToQuote(quote, "decline")}
+                                    onWithdraw={(quote) => respondToQuote(quote, "withdraw")}
+                                />
+                            ))}
                         </Fragment>
                     );
                 })}
@@ -851,6 +888,22 @@ export default function ConversationThread() {
                     </button>
                 </div>
             )}
+
+            {canQuote && user?.role === "seller" && (quoteFormOpen ? (
+                <QuoteForm
+                    conversationId={id}
+                    onSent={() => { setQuoteFormOpen(false); reloadQuotes(); }}
+                    onClose={() => setQuoteFormOpen(false)}
+                />
+            ) : (
+                <button
+                    type="button"
+                    onClick={() => setQuoteFormOpen(true)}
+                    className="self-start mb-2 text-xs font-semibold border border-teal text-teal rounded-full px-3 py-1.5 focus-ring"
+                >
+                    + {t("quote.send")}
+                </button>
+            ))}
 
             <AttachmentPreview file={attachmentFile} onRemove={() => setAttachmentFile(null)} />
 

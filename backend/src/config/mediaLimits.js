@@ -3,6 +3,8 @@
 module.exports = {
     MAX_IMAGE_BYTES: 5 * 1024 * 1024,
     MAX_VIDEO_BYTES: 50 * 1024 * 1024,
+    MAX_PORTFOLIO_VIDEO_BYTES: 30 * 1024 * 1024,
+    MAX_PORTFOLIO_ITEMS: 24,
     MAX_IMAGES_PER_PRODUCT: 10,
     MAX_VIDEOS_PER_PRODUCT: 3,
     // How many video uploads may be buffered in memory at once on one

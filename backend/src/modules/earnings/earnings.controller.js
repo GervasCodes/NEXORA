@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const earningsService = require("./earnings.service");
 
 exports.getMyDashboard = async (req, res) => {
@@ -12,7 +13,7 @@ exports.getMyDashboard = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

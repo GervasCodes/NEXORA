@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const availabilityService = require("./availability.service");
 
 exports.setAvailability = async (req, res) => {
@@ -13,7 +14,7 @@ exports.setAvailability = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -39,7 +40,7 @@ exports.getAvailability = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

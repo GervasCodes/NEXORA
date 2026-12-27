@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const maintenanceService = require("./maintenance.service");
 
 exports.getOverview = async (req, res) => {
@@ -11,7 +12,7 @@ exports.getOverview = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -32,7 +33,7 @@ exports.deactivateModule = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -53,7 +54,7 @@ exports.activateModule = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

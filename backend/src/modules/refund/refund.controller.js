@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const refundService = require("./refund.service");
 
 // Admin refund queue (Phase 5) - previously refund.service.js's
@@ -12,7 +13,7 @@ exports.list = async (req, res) => {
         const refunds = await refundService.listRefunds({ status, limit: req.query.limit });
         res.json({ success: true, data: refunds });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        res.status(500).json({ success: false, message: publicMessage(res, err) });
     }
 };
 
@@ -24,7 +25,7 @@ exports.needsAttentionCount = async (req, res) => {
         const refunds = await refundService.listRefunds({ status: ["failed", "manual_required"], limit: 500 });
         res.json({ success: true, data: { count: refunds.length } });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        res.status(500).json({ success: false, message: publicMessage(res, err) });
     }
 };
 
@@ -34,7 +35,7 @@ exports.getOne = async (req, res) => {
         if (!refund) return res.status(404).json({ success: false, message: "Refund not found" });
         res.json({ success: true, data: refund });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        res.status(500).json({ success: false, message: publicMessage(res, err) });
     }
 };
 
@@ -43,6 +44,6 @@ exports.retry = async (req, res) => {
         const result = await refundService.retryRefund(req.params.id, req.user.id);
         res.json({ success: true, data: result });
     } catch (err) {
-        res.status(400).json({ success: false, message: err.message });
+        res.status(400).json({ success: false, message: publicMessage(res, err) });
     }
 };

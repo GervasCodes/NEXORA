@@ -4,7 +4,7 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import SuspendedScreen from "./components/SuspendedScreen";
-import AgeGate, { AGE_OK_KEY, readFlag } from "./components/AgeGate";
+import AgeGate from "./components/AgeGate";
 import RouteFallback from "./components/RouteFallback";
 import PageTransition from "./components/PageTransition";
 import RouteProgressBar from "./components/RouteProgressBar";
@@ -96,6 +96,7 @@ const SellerSetup = lazy(() => import("./pages/seller/SellerSetup"));
 const SellerOverview = lazy(() => import("./pages/seller/SellerOverview"));
 const SellerProducts = lazy(() => import("./pages/seller/SellerProducts"));
 const SellerProductEntry = lazy(() => import("./pages/seller/SellerProductEntry"));
+const SellerPortfolio = lazy(() => import("./pages/seller/SellerPortfolio"));
 const SellerServices = lazy(() => import("./pages/seller/SellerServices"));
 const SellerServiceForm = lazy(() => import("./pages/seller/SellerServiceForm"));
 const SellerAvailability = lazy(() => import("./pages/seller/SellerAvailability"));
@@ -206,7 +207,6 @@ export default function App() {
     // is decided in one place: utils/footerRoutes.js.
     const hideFooter = shouldHideFooter(location.pathname);
 
-    const [visitorAgeOk, setVisitorAgeOk] = useState(() => readFlag(AGE_OK_KEY));
 
     // Banner queue: cookie notice first, then install and update banners.
     const [updateVisible, setUpdateVisible] = useState(false);
@@ -299,16 +299,12 @@ export default function App() {
         return <SuspendedScreen reason={suspension.reason} onBack={clearSuspension} />;
     }
 
-    // Age of consent comes before anything else. The legal pages stay readable so
-    // people can see what they are agreeing to.
+    // Age of consent applies to accounts, not to opening the app: visitors browse freely,
+    // and buying or interacting needs an account. New accounts give a date of birth when
+    // they register; older ones are asked once after login. The legal pages stay readable.
     const isLegalRoute = location.pathname === "/terms" || location.pathname.startsWith("/legal/");
-    if (!isLegalRoute) {
-        if (user && user.age_verified_at === null) {
-            return <AgeGate account restricted={Boolean(user.age_restricted_at)} />;
-        }
-        if (!user && !visitorAgeOk) {
-            return <AgeGate onVisitorVerified={() => setVisitorAgeOk(true)} />;
-        }
+    if (!isLegalRoute && user && user.age_verified_at === null) {
+        return <AgeGate restricted={Boolean(user.age_restricted_at)} />;
     }
 
     return (
@@ -431,6 +427,7 @@ export default function App() {
                             <Route path="services" element={<SellerServices />} />
                             <Route path="services/new" element={<SellerServiceForm />} />
                             <Route path="services/:id/edit" element={<SellerServiceForm />} />
+                            <Route path="portfolio" element={<SellerPortfolio />} />
                             <Route path="availability" element={<SellerAvailability />} />
                             <Route path="pricing" element={<SellerPricing />} />
                             <Route path="bookings" element={<SellerBookings />} />

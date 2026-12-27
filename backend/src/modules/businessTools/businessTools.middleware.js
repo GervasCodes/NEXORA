@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const authRepository = require("../auth/auth.repository");
 const requireApprovedSeller = require("../../middleware/requireApprovedSeller.middleware");
 
@@ -31,7 +32,7 @@ exports.requireBusinessToolsAccess = async (req, res, next) => {
         req.sellerMode = "marketplace";
         return requireApprovedSeller(req, res, next);
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -50,7 +51,7 @@ exports.requireToolsOnlyAccount = async (req, res, next) => {
         }
         return next();
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -70,6 +71,6 @@ exports.blockToolsOnlyAccount = async (req, res, next) => {
         }
         return next();
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

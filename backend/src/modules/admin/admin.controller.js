@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const adminService = require("./admin.service");
 const fraudService = require("../fraud/fraud.service");
 const auditRepository = require("../audit/audit.repository");
@@ -16,7 +17,7 @@ exports.listUsers = async (req, res) => {
         return res.json({ success: true, data: users });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -28,7 +29,7 @@ exports.getUserMap = async (req, res) => {
         return res.json({ success: true, data: points });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -43,7 +44,7 @@ exports.listDeletedUsers = async (req, res) => {
         return res.json({ success: true, data: users });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -67,7 +68,7 @@ exports.permanentlyDeleteUser = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -83,7 +84,7 @@ exports.suspendUser = async (req, res) => {
         return res.json({ success: true, message: "User suspended" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -94,7 +95,7 @@ exports.unsuspendUser = async (req, res) => {
         return res.json({ success: true, message: "User unsuspended" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -109,7 +110,7 @@ exports.listSellers = async (req, res) => {
         return res.json({ success: true, data: sellers });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -124,7 +125,7 @@ exports.listDeliveryAgents = async (req, res) => {
         return res.json({ success: true, data: agents });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -135,7 +136,7 @@ exports.verifySeller = async (req, res) => {
         return res.json({ success: true, message: "Seller verified" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -146,7 +147,7 @@ exports.unverifySeller = async (req, res) => {
         return res.json({ success: true, message: "Seller verification removed" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -157,7 +158,7 @@ exports.listProducts = async (req, res) => {
         return res.json({ success: true, data: result.products, pagination: result.pagination });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -172,7 +173,7 @@ exports.bulkProductStatus = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -183,7 +184,7 @@ exports.deactivateProduct = async (req, res) => {
         return res.json({ success: true, message: "Product deactivated" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -194,7 +195,7 @@ exports.activateProduct = async (req, res) => {
         return res.json({ success: true, message: "Product activated" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -205,7 +206,7 @@ exports.listServices = async (req, res) => {
         return res.json({ success: true, data: result.services, pagination: result.pagination });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -220,7 +221,7 @@ exports.bulkServiceStatus = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -231,7 +232,7 @@ exports.deactivateService = async (req, res) => {
         return res.json({ success: true, message: "Service deactivated" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -242,7 +243,7 @@ exports.activateService = async (req, res) => {
         return res.json({ success: true, message: "Service activated" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -253,7 +254,7 @@ exports.sponsorProduct = async (req, res) => {
         return res.json({ success: true, message: "Product sponsored" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -264,7 +265,7 @@ exports.unsponsorProduct = async (req, res) => {
         return res.json({ success: true, message: "Product unsponsored" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -279,7 +280,7 @@ exports.listOrders = async (req, res) => {
         return res.json({ success: true, data: orders });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -290,7 +291,7 @@ exports.getDispatchOverview = async (req, res) => {
         return res.json({ success: true, data: overview });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -303,7 +304,7 @@ exports.getCoverageHeatmap = async (req, res) => {
         return res.json({ success: true, data: heatmap });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -313,7 +314,7 @@ exports.getSellersWithoutPin = async (req, res) => {
         const data = await adminService.getSellersWithoutVerifiedPin();
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -330,7 +331,7 @@ exports.manualAssignDelivery = async (req, res) => {
         return res.json({ success: true, data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -341,7 +342,7 @@ exports.getDashboard = async (req, res) => {
         return res.json({ success: true, data: stats });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -352,7 +353,7 @@ exports.getAnalytics = async (req, res) => {
         return res.json({ success: true, data: analytics });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -364,7 +365,7 @@ exports.getServicesAnalytics = async (req, res) => {
         return res.json({ success: true, data: analytics });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -377,7 +378,7 @@ exports.getBusinessMetrics = async (req, res) => {
         return res.json({ success: true, data: metrics });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -397,7 +398,7 @@ exports.exportGmvCsv = async (req, res) => {
         return res.status(200).send(csv);
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -431,7 +432,7 @@ exports.getAdvancedAnalytics = async (req, res) => {
         return res.json({ success: true, data });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -447,7 +448,7 @@ exports.exportAdvancedAnalyticsCsv = async (req, res) => {
         return res.status(200).send(csv);
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -464,7 +465,7 @@ exports.getSettings = async (req, res) => {
         return res.json({ success: true, data: { ...settings, aiUsage, aiQuality } });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -475,7 +476,7 @@ exports.updateSettings = async (req, res) => {
         return res.json({ success: true, message: "Settings updated", data: settings });
 
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message, code: error.code });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error), code: error.code });
     }
 };
 
@@ -484,7 +485,7 @@ exports.getSettingHistory = async (req, res) => {
         const data = await adminService.getSettingHistory(req.params.key);
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -495,7 +496,7 @@ exports.listSponsorshipCampaigns = async (req, res) => {
         return res.json({ success: true, data: campaigns });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -506,7 +507,7 @@ exports.listFeaturedStoreCampaigns = async (req, res) => {
         return res.json({ success: true, data: campaigns });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -523,7 +524,7 @@ exports.listWithdrawals = async (req, res) => {
         return res.json({ success: true, data: withdrawals });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -533,7 +534,7 @@ exports.revealWithdrawalPayoutDetails = async (req, res) => {
         res.set("Cache-Control", "no-store");
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -550,7 +551,7 @@ exports.approveWithdrawal = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -561,7 +562,7 @@ exports.rejectWithdrawal = async (req, res) => {
         return res.json({ success: true, message: "Withdrawal rejected and refunded", data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -572,7 +573,7 @@ exports.markWithdrawalPaid = async (req, res) => {
         return res.json({ success: true, message: "Withdrawal marked as paid", data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -584,7 +585,7 @@ exports.listNegativeBalanceSellers = async (req, res) => {
         return res.json({ success: true, data: sellers });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -597,7 +598,7 @@ exports.releaseOrderEscrow = async (req, res) => {
         return res.json({ success: true, message: "Held earnings released for this order", data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -609,7 +610,7 @@ exports.releaseBookingEscrow = async (req, res) => {
         return res.json({ success: true, message: "Held earnings released for this booking", data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -631,7 +632,7 @@ exports.listAdmins = async (req, res) => {
         return res.json({ success: true, data: admins });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -642,7 +643,7 @@ exports.createAdmin = async (req, res) => {
         return res.status(201).json({ success: true, message: "Admin account created", data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -653,7 +654,7 @@ exports.updateAdminPermissions = async (req, res) => {
         return res.json({ success: true, message: "Admin permissions updated" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -664,7 +665,7 @@ exports.removeAdmin = async (req, res) => {
         return res.json({ success: true, message: "Admin access removed" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -679,7 +680,7 @@ exports.listFraudFlags = async (req, res) => {
         return res.json({ success: true, data: flags });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -694,7 +695,7 @@ exports.getFraudDashboard = async (req, res) => {
         return res.json({ success: true, data });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -722,7 +723,7 @@ exports.listRefunds = async (req, res) => {
         return res.json({ success: true, data: refunds });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -735,7 +736,7 @@ exports.getRefund = async (req, res) => {
         return res.json({ success: true, data: refund });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -745,7 +746,7 @@ exports.retryRefund = async (req, res) => {
         return res.json({ success: true, data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -792,7 +793,7 @@ exports.listAuditLogs = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -803,7 +804,7 @@ exports.resolveFraudFlag = async (req, res) => {
         return res.json({ success: true, message: "Flag updated." });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -814,7 +815,7 @@ exports.getWithdrawalContext = async (req, res) => {
         const data = await adminService.getWithdrawalContext(req.params.id);
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -823,6 +824,6 @@ exports.getQueueCounts = async (req, res) => {
         const data = await adminService.getQueueCounts();
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

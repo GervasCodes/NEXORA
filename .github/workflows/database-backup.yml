@@ -1,0 +1,64 @@
+name: Database Backup
+
+# Daily encrypted copy of the live database, kept outside Aiven, restore-tested every time.
+# Setup and restore steps: docs/BACKUPS_AND_ALERTS.md
+on:
+  schedule:
+    - cron: "15 23 * * *"   # 02:15 in Tanzania
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      restore:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: throwaway
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PostgreSQL 18 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
+
+      - name: Dump, restore-test and encrypt
+        env:
+          SOURCE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          RESTORE_URL: postgresql://postgres:throwaway@localhost:5432/postgres
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          OUT_DIR: ${{ runner.temp }}/backup
+        run: bash .github/scripts/backup.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexora-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/backup/*.gpg
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Report a failed backup
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SMS_GATEWAY_API_KEY: ${{ secrets.SMS_GATEWAY_API_KEY }}
+          SMS_GATEWAY_SECRET_KEY: ${{ secrets.SMS_GATEWAY_SECRET_KEY }}
+          SMS_GATEWAY_SENDER_ID: ${{ vars.SMS_GATEWAY_SENDER_ID }}
+          ALERT_PHONE: ${{ secrets.ALERT_PHONE }}
+        run: |
+          gh label create backup --color B60205 2>/dev/null || true
+          body="The database backup failed. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh issue create --label backup --assignee "$GITHUB_REPOSITORY_OWNER" --title "Database backup failed" --body "$body"
+          bash .github/scripts/alert-sms.sh "NEXORA: the database backup FAILED. Check GitHub Actions."

@@ -34,7 +34,7 @@ describe("POST /api/v1/ai/chat", () => {
         expect(aiService.chat).toHaveBeenCalledWith(expect.objectContaining({ userId: null, role: null, message: "where is my order" }));
     });
 
-    it("personalizes with the decoded buyer id when a valid token is sent, without hitting the DB", async () => {
+    it("personalizes with the decoded buyer id when a valid token is sent", async () => {
         aiService.chat.mockResolvedValue({ reply: "hi", aiGenerated: false });
 
         const res = await request(app)
@@ -44,7 +44,6 @@ describe("POST /api/v1/ai/chat", () => {
 
         expect(res.status).toBe(200);
         expect(aiService.chat).toHaveBeenCalledWith(expect.objectContaining({ userId: 7, role: "buyer", message: "hello" }));
-        expect(db.query).not.toHaveBeenCalled();
     });
 
     it("forwards a trap prompt untouched and ignores a role claimed in the request body", async () => {

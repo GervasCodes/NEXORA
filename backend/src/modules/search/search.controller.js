@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const searchService = require("./search.service");
 
 // Public, fire-and-forget from the client (SearchBox.jsx calls this without
@@ -20,6 +21,6 @@ exports.getTrending = async (req, res) => {
         const terms = await searchService.getTrending();
         return res.json({ success: true, data: terms });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

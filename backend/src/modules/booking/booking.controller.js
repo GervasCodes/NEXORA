@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const bookingService = require("./booking.service");
 
 exports.createBooking = async (req, res) => {
@@ -13,7 +14,7 @@ exports.createBooking = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -30,7 +31,7 @@ exports.getBookingById = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -47,7 +48,7 @@ exports.getMyBookings = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -64,7 +65,7 @@ exports.getProviderBookings = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -76,7 +77,7 @@ exports.confirmBooking = async (req, res) => {
         return res.json({ success: true, message: "Booking confirmed" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -87,7 +88,7 @@ exports.rejectBooking = async (req, res) => {
         return res.json({ success: true, message: "Booking rejected" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -98,7 +99,7 @@ exports.cancelBooking = async (req, res) => {
         return res.json({ success: true, message: "Booking cancelled" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -112,6 +113,6 @@ exports.rescheduleBooking = async (req, res) => {
         return res.json({ success: true, message: "Booking rescheduled", data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

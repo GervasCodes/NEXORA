@@ -1,3 +1,4 @@
+import PortfolioGallery from "../components/portfolio/PortfolioGallery";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import api, { extractErrorMessage } from "../api/client";
@@ -567,6 +568,8 @@ export default function ServiceDetail() {
                     {t("service.stickyBook")}
                 </button>
             </div>
+
+            <PortfolioGallery sellerId={service.provider_id} />
 
             <section className="mt-16 max-w-2xl">
                 <div className="flex items-center justify-between flex-wrap gap-3 mb-1">

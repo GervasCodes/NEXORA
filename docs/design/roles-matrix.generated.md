@@ -5,7 +5,7 @@
 > checks inside services are not visible here (see `backend/tests/unit/ownership.test.js`).
 > A route with several roles counts once per role.
 
-Total routes under /api/v1: **581**.
+Total routes under /api/v1: **590**.
 
 | Module | Public | Webhook (signature) | Any signed-in | Buyer | Seller | Delivery agent | Admin |
 |---|---|---|---|---|---|---|---|
@@ -47,12 +47,14 @@ Total routes under /api/v1: **581**.
 | payment |  | 2 | 4 | 9 |  |  | 3 |
 | paymentNumber | 5 |  |  |  |  |  |  |
 | pickupPoint | 1 |  |  |  |  |  | 3 |
+| portfolio | 4 |  |  |  |  |  |  |
 | pos |  |  |  |  | 8 |  |  |
 | product | 4 |  |  |  | 24 |  |  |
 | productAlert |  |  |  | 3 |  |  |  |
 | productQuestion | 1 |  |  | 1 | 1 |  |  |
 | productVariant | 1 |  |  |  | 1 |  |  |
 | push | 1 |  | 2 |  |  |  |  |
+| quote |  |  | 1 | 2 | 2 |  |  |
 | recommendation | 2 |  |  |  |  |  |  |
 | referral |  |  | 1 |  |  |  |  |
 | refund |  |  |  |  |  |  | 4 |
@@ -101,6 +103,8 @@ Review each: it should be sign-up/sign-in, a public form with a limiter, or a we
 | POST | `/api/v1/payment-numbers/{id}/verify` | paymentNumber | none |
 | POST | `/api/v1/payments/webhooks/pawapay` | app | none |
 | POST | `/api/v1/payments/webhooks/paypal` | app | none |
+| POST | `/api/v1/portfolio` | portfolio | none |
+| DELETE | `/api/v1/portfolio/{id}` | portfolio | none |
 | POST | `/api/v1/search/log` | search | beaconLimiter |
 | POST | `/api/v1/seo/search-misses` | seoMetrics | reportLimiter |
 | POST | `/api/v1/seo/web-vitals` | seoMetrics | reportLimiter |

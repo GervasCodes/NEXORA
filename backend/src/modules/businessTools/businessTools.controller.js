@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const businessToolsService = require("./businessTools.service");
 
 exports.convert = async (req, res) => {
@@ -9,6 +10,6 @@ exports.convert = async (req, res) => {
             data: { user }
         });
     } catch (error) {
-        res.status(error.statusCode || 400).json({ success: false, message: error.message });
+        res.status(error.statusCode || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };

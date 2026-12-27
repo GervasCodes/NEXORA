@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const paymentService = require("./payment.service");
 const providerStatus = require("./providerStatus");
 const logger = require("../../utils/logger").child({ module: "payment-webhook" });
@@ -37,7 +38,7 @@ exports.initiateWalletTopUp = async (req, res) => {
         const result = await paymentService.initiateWalletTopUp(req.user.id, req.body.phone, req.body.amount);
         return res.status(201).json({ success: true, message: result.message, data: result });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -46,7 +47,7 @@ exports.initiateWalletOrderPayment = async (req, res) => {
         const result = await paymentService.initiateWalletOrderPayment(req.params.orderId, req.user.id);
         return res.status(200).json({ success: true, message: "Paid from wallet balance", data: result });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -67,7 +68,7 @@ exports.initiateMobileMoneyPayment = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -87,7 +88,7 @@ exports.getAvailablePaymentMethods = async (req, res) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -107,7 +108,7 @@ exports.getPayment = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -299,7 +300,7 @@ exports.initiateCardOrderPayment = async (req, res) => {
 
         return res.status(201).json({ success: true, data: result });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -318,7 +319,7 @@ exports.initiatePaypalOrderPayment = async (req, res) => {
 
         return res.status(201).json({ success: true, data: result });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -332,7 +333,7 @@ exports.capturePaypalPayment = async (req, res) => {
 
         return res.json({ success: true, data: result });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -386,7 +387,7 @@ exports.listPaymentReviews = async (req, res) => {
         const data = await paymentService.listReviewQueue(req.query);
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(500).json({ success: false, message: error.message });
+        return res.status(500).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -395,7 +396,7 @@ exports.resolvePaymentReview = async (req, res) => {
         const data = await paymentService.resolveReviewItem(Number(req.params.reviewId), req.user.id, req.body?.note);
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -404,7 +405,7 @@ exports.acceptPaymentReview = async (req, res) => {
         const data = await paymentService.acceptReviewedPayment(Number(req.params.reviewId), req.user.id, req.body?.note);
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -427,7 +428,7 @@ exports.initiateMobileMoneyBookingPayment = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -445,7 +446,7 @@ exports.initiateCardBookingPayment = async (req, res) => {
 
         return res.status(201).json({ success: true, data: result });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -462,7 +463,7 @@ exports.initiatePaypalBookingPayment = async (req, res) => {
 
         return res.status(201).json({ success: true, data: result });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -475,7 +476,7 @@ exports.getBookingPayment = async (req, res) => {
 
         return res.json({ success: true, data: payment });
     } catch (error) {
-        return res.status(404).json({ success: false, message: error.message });
+        return res.status(404).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -497,7 +498,7 @@ exports.confirmDeliveryReceipt = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

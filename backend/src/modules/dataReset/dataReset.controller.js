@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const dataResetService = require("./dataReset.service");
 
 // `test_only` defaults to TRUE everywhere it's read. The whole point of
@@ -7,7 +8,7 @@ const dataResetService = require("./dataReset.service");
 const readTestOnly = (value) => value !== false && value !== "false";
 
 const respondWithError = (res, error) =>
-    res.status(error.status || 400).json({ success: false, message: error.message });
+    res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
 
 exports.previewSellerReset = async (req, res) => {
     try {

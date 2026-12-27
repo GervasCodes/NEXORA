@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const router = require("express").Router();
 const rateLimit = require("express-rate-limit");
 const auth = require("../../middleware/auth.middleware");
@@ -8,7 +9,7 @@ const handle = (fn) => async (req, res) => {
     try {
         res.json({ success: true, data: (await fn(req)) || null });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 

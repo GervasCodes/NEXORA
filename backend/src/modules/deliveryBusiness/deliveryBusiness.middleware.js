@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const deliveryBusinessRepository = require("./deliveryBusiness.repository");
 
 // Loads the caller's delivery business and attaches it as req.business.
@@ -16,6 +17,6 @@ module.exports = async (req, res, next) => {
         req.business = business;
         next();
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

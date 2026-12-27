@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const adminNotificationService = require("./adminNotification.service");
 
 exports.list = async (req, res) => {
@@ -13,7 +14,7 @@ exports.list = async (req, res) => {
         return res.json({ success: true, data: notifications });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -24,7 +25,7 @@ exports.getUnreadCount = async (req, res) => {
         return res.json({ success: true, data: { unread: count } });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -35,7 +36,7 @@ exports.markAsRead = async (req, res) => {
         return res.json({ success: true, message: "Notification marked as read" });
 
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -46,6 +47,6 @@ exports.markAllAsRead = async (req, res) => {
         return res.json({ success: true, message: "All notifications marked as read" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

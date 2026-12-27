@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const serviceService = require("./service.service");
 const { validationResult } = require("express-validator");
 
@@ -22,7 +23,7 @@ exports.createService = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -40,7 +41,7 @@ exports.listServices = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -59,7 +60,7 @@ exports.listFilterRegions = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -76,7 +77,7 @@ exports.getServiceBySlug = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -107,7 +108,7 @@ exports.uploadServiceImage = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -138,7 +139,7 @@ exports.uploadServiceVideo = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -155,7 +156,7 @@ exports.getMyServices = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -172,7 +173,7 @@ exports.getMyServiceById = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -190,7 +191,7 @@ exports.updateService = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -202,7 +203,7 @@ exports.publishService = async (req, res) => {
         return res.json({ success: true, message: "Service published" });
 
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, code: error.code, message: error.message });
+        return res.status(error.status || 400).json({ success: false, code: error.code, message: publicMessage(res, error) });
     }
 };
 
@@ -213,7 +214,7 @@ exports.unpublishService = async (req, res) => {
         return res.json({ success: true, message: "Service moved back to draft" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -224,7 +225,7 @@ exports.deactivateMyService = async (req, res) => {
         return res.json({ success: true, message: "Service deactivated" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -235,7 +236,7 @@ exports.activateMyService = async (req, res) => {
         return res.json({ success: true, message: "Service activated" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -256,7 +257,7 @@ exports.createPricingRule = async (req, res) => {
         return res.status(201).json({ success: true, message: "Pricing rule created", data: result });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -267,7 +268,7 @@ exports.getPricingRules = async (req, res) => {
         return res.json({ success: true, data: rules });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -278,7 +279,7 @@ exports.deactivatePricingRule = async (req, res) => {
         return res.json({ success: true, message: "Pricing rule paused" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -289,7 +290,7 @@ exports.activatePricingRule = async (req, res) => {
         return res.json({ success: true, message: "Pricing rule resumed" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -300,7 +301,7 @@ exports.deletePricingRule = async (req, res) => {
         return res.json({ success: true, message: "Pricing rule removed" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -309,6 +310,6 @@ exports.createServiceDraft = async (req, res) => {
         const result = await serviceService.createDraft(req.user.id, req.body);
         return res.status(201).json({ success: true, data: result });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, code: error.code, message: error.message });
+        return res.status(error.status || 400).json({ success: false, code: error.code, message: publicMessage(res, error) });
     }
 };

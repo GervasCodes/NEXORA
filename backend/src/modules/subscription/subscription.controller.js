@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const subscriptionService = require("./subscription.service");
 const subscriptionRepository = require("./subscription.repository");
 const trialService = require("./trial.service");
@@ -16,7 +17,7 @@ exports.listPlans = async (req, res) => {
         const plans = await subscriptionService.listPlans(req.query.audience);
         res.json({ success: true, data: plans });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -25,7 +26,7 @@ exports.getMySubscription = async (req, res) => {
         const data = await subscriptionService.getMySubscription(req.user.id);
         res.json({ success: true, data });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -36,7 +37,7 @@ exports.getMyAccess = async (req, res) => {
         const data = await subscriptionService.getAccess(req.user.id);
         res.json({ success: true, data });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -57,7 +58,7 @@ exports.subscribeMobileMoney = async (req, res) => {
         const result = await paymentService.initiateMobileMoneySubscriptionPayment(req.user.id, plan.id, phone);
         res.json({ success: true, ...result });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -77,7 +78,7 @@ exports.subscribeCard = async (req, res) => {
         const result = await paymentService.initiateCardSubscriptionPayment(req.user.id, plan.id, { successUrl, cancelUrl });
         res.json({ success: true, data: result });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -97,7 +98,7 @@ exports.subscribePaypal = async (req, res) => {
         const result = await paymentService.initiatePaypalSubscriptionPayment(req.user.id, plan.id, { returnUrl, cancelUrl });
         res.json({ success: true, data: result });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -106,7 +107,7 @@ exports.cancelMySubscription = async (req, res) => {
         const result = await subscriptionService.cancelMySubscription(req.user.id);
         res.json({ success: true, ...result });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -117,7 +118,7 @@ exports.listAllPlansForAdmin = async (req, res) => {
         const plans = await subscriptionService.listAllPlansForAdmin();
         res.json({ success: true, data: plans });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -126,7 +127,7 @@ exports.createPlan = async (req, res) => {
         const planId = await subscriptionService.createPlan(req.body);
         res.status(201).json({ success: true, data: { id: planId } });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -135,7 +136,7 @@ exports.updatePlan = async (req, res) => {
         await subscriptionService.updatePlan(req.params.id, req.body);
         res.json({ success: true });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -144,7 +145,7 @@ exports.listAllSubscriptions = async (req, res) => {
         const data = await subscriptionService.listAllSubscriptions();
         res.json({ success: true, data });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -159,6 +160,6 @@ exports.extendSellerTrial = async (req, res) => {
         });
         res.json({ success: true, data });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

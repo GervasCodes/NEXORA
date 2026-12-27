@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const pushService = require("./push.service");
 
 exports.getPublicKey = (req, res) => {
@@ -18,7 +19,7 @@ exports.subscribe = async (req, res) => {
         await pushService.subscribe(req.user.id, req.body.subscription);
         return res.status(201).json({ success: true, message: "Subscribed to push notifications" });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -27,6 +28,6 @@ exports.unsubscribe = async (req, res) => {
         await pushService.unsubscribe(req.user.id, req.body.endpoint);
         return res.json({ success: true, message: "Unsubscribed" });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

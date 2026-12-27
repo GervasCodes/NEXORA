@@ -1,3 +1,4 @@
+const publicMessage = require("../utils/publicMessage");
 const sellerRepository = require("../modules/seller/seller.repository");
 
 // Nexora Services - Permission Matrix (CHANGES.md): a pure Service
@@ -39,7 +40,7 @@ module.exports = async (req, res, next) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const productService = require("./product.service");
 const { validationResult } = require("express-validator");
 
@@ -27,7 +28,7 @@ exports.createProduct = async (req, res) => {
         return res.status(error.status || 400).json({
             success: false,
             code: error.code,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -45,7 +46,7 @@ exports.listProducts = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -62,7 +63,7 @@ exports.listFilterSellers = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -79,7 +80,7 @@ exports.listFilterRegions = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -96,7 +97,7 @@ exports.getProductBySlug = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -126,7 +127,7 @@ exports.uploadProductImage = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -136,7 +137,7 @@ exports.deleteProductImage = async (req, res) => {
         await productService.deleteProductImage(req.user.id, req.params.id, req.params.imageId);
         return res.json({ success: true, message: "Photo removed" });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -145,7 +146,7 @@ exports.setPrimaryProductImage = async (req, res) => {
         await productService.setPrimaryImage(req.user.id, req.params.id, req.params.imageId);
         return res.json({ success: true, message: "Primary photo updated" });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -158,7 +159,7 @@ exports.reorderProductImages = async (req, res) => {
         await productService.reorderProductImages(req.user.id, req.params.id, req.body.ids);
         return res.json({ success: true, message: "Photo order updated" });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -186,7 +187,7 @@ exports.uploadProductVideo = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -196,7 +197,7 @@ exports.deleteProductVideo = async (req, res) => {
         await productService.deleteProductVideo(req.user.id, req.params.id, req.params.videoId);
         return res.json({ success: true, message: "Video removed" });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -209,7 +210,7 @@ exports.reorderProductVideos = async (req, res) => {
         await productService.reorderProductVideos(req.user.id, req.params.id, req.body.ids);
         return res.json({ success: true, message: "Video order updated" });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -226,7 +227,7 @@ exports.getMyProducts = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -252,7 +253,7 @@ exports.bulkProductStatus = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -270,7 +271,7 @@ exports.bulkProductPrice = async (req, res) => {
         );
         return res.json({ success: true, message: "Prices updated", data: result });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -286,7 +287,7 @@ exports.getMyProductById = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -308,7 +309,7 @@ exports.updateProduct = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -320,7 +321,7 @@ exports.deactivateMyProduct = async (req, res) => {
         return res.json({ success: true, message: "Product deactivated" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -331,14 +332,14 @@ exports.activateMyProduct = async (req, res) => {
         return res.json({ success: true, message: "Product activated" });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
 const draftError = (res, error) => res.status(error.status || 400).json({
     success: false,
     code: error.code,
-    message: error.message
+    message: publicMessage(res, error)
 });
 
 exports.createDraft = async (req, res) => {

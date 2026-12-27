@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const deliveryRatesService = require("./deliveryRates.service");
 
 const respond = (handler) => async (req, res) => {
@@ -5,7 +6,7 @@ const respond = (handler) => async (req, res) => {
         const data = await handler(req);
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 

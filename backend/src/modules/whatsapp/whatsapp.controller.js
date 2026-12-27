@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const whatsappService = require("./whatsapp.service");
 const whatsappProvider = require("./providers/whatsapp.provider");
 const logger = require("../../utils/logger").child({ module: "whatsapp" });
@@ -16,7 +17,7 @@ exports.setOptIn = async (req, res) => {
         await whatsappRepository.setWhatsAppOptIn(req.user.id, Boolean(req.body.enabled));
         return res.json({ success: true, message: "WhatsApp order updates preference saved" });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 

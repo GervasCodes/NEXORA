@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const { validationResult } = require("express-validator");
 const mediaService = require("./productMedia.service");
 
@@ -11,7 +12,7 @@ const handle = (fn) => async (req, res) => {
         return res.status(error.status || 400).json({
             success: false,
             code: error.code,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import PageMeta from "../components/PageMeta";
 import { useAIAssistant } from "../context/AIAssistantContext";
 
 // The drawer renders full screen on this route; closing it leaves the page.
@@ -12,5 +13,5 @@ export default function AssistantPage() {
         if (isOpen) opened.current = true;
         else if (opened.current) navigate("/");
     }, [isOpen, navigate]);
-    return null;
+    return <PageMeta title="Nexora Assistant" noIndexFollow />;
 }

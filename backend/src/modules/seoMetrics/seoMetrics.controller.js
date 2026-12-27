@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const logger = require("../../utils/logger");
 const seoMetricsService = require("./seoMetrics.service");
 
@@ -26,7 +27,7 @@ exports.listSearchMisses = async (req, res) => {
         const data = await seoMetricsService.listSearchMisses(Number(req.query.limit) || 100);
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -35,6 +36,6 @@ exports.summarizeVitals = async (req, res) => {
         const data = await seoMetricsService.summarizeVitals(Number(req.query.days) || 7);
         return res.json({ success: true, data });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const productAlertService = require("./productAlert.service");
 
 exports.getSubscriptions = async (req, res) => {
@@ -5,7 +6,7 @@ exports.getSubscriptions = async (req, res) => {
         const alerts = await productAlertService.getSubscriptions(req.user.id, req.params.productId);
         res.json({ success: true, data: alerts });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -21,7 +22,7 @@ exports.subscribe = async (req, res) => {
         }
         res.status(201).json({ success: true, message: "You'll be notified." });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -30,6 +31,6 @@ exports.unsubscribe = async (req, res) => {
         await productAlertService.unsubscribe(req.user.id, req.params.productId, req.params.type);
         res.json({ success: true, message: "Alert removed." });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

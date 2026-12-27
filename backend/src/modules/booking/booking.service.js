@@ -521,6 +521,11 @@ exports.rescheduleBooking = async (bookingId, customerId, newStartDate, newEndDa
     }
 
     const oldItems = await bookingRepository.findItemsByBookingId(bookingId);
+    // A booking made from a custom quote holds no availability (quantity 0) and has an agreed
+    // price, so moving it would replace that price with the service's normal one.
+    if (oldItems.some((item) => Number(item.quantity) === 0)) {
+        throw new Error("A custom quote booking can't be rescheduled. Ask the seller for a new quote");
+    }
     const newDateItems = await priceDateItems(service, newDates, booking.quantity);
     const newAmount = newDateItems.reduce((sum, item) => sum + item.subtotal, 0);
 

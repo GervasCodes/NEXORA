@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const chatService = require("./chat.service");
 
 exports.startConversation = async (req, res) => {
@@ -33,7 +34,7 @@ exports.startConversation = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -49,7 +50,7 @@ exports.startOrderConversation = async (req, res) => {
         );
         return res.status(201).json({ success: true, data: conversation });
     } catch (error) {
-        return res.status(error.statusCode || 400).json({ success: false, message: error.message });
+        return res.status(error.statusCode || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -66,7 +67,7 @@ exports.getMyConversations = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -83,7 +84,7 @@ exports.getUnreadCount = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -100,7 +101,7 @@ exports.getMessages = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -123,7 +124,7 @@ exports.sendMessage = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -146,7 +147,7 @@ exports.sendAttachment = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -168,7 +169,7 @@ exports.reactToMessage = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -190,7 +191,7 @@ exports.removeReaction = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -207,7 +208,7 @@ exports.searchMessages = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -224,7 +225,7 @@ exports.markAsRead = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -242,7 +243,7 @@ exports.deleteMessage = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -259,7 +260,7 @@ exports.clearConversation = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -276,7 +277,7 @@ exports.deleteConversation = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -287,7 +288,7 @@ exports.muteConversation = async (req, res) => {
         await chatService.muteConversation(req.params.id, req.user.id);
         return res.json({ success: true, message: "Muted." });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -296,7 +297,7 @@ exports.unmuteConversation = async (req, res) => {
         await chatService.unmuteConversation(req.params.id, req.user.id);
         return res.json({ success: true, message: "Unmuted." });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -305,7 +306,7 @@ exports.archiveConversation = async (req, res) => {
         await chatService.archiveConversation(req.params.id, req.user.id);
         return res.json({ success: true, message: "Archived." });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -314,7 +315,7 @@ exports.unarchiveConversation = async (req, res) => {
         await chatService.unarchiveConversation(req.params.id, req.user.id);
         return res.json({ success: true, message: "Unarchived." });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -324,6 +325,6 @@ exports.searchAllConversations = async (req, res) => {
         const results = await chatService.searchAllConversations(req.user.id, req.query.q);
         return res.json({ success: true, data: results });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

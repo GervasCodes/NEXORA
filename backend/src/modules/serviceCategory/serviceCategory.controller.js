@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const serviceCategoryService = require("./serviceCategory.service");
 
 exports.listPublic = async (req, res) => {
@@ -12,7 +13,7 @@ exports.listPublic = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -29,7 +30,7 @@ exports.listForAdmin = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -46,7 +47,7 @@ exports.listWithCounts = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -72,14 +73,14 @@ exports.getBySlug = async (req, res) => {
             return res.status(503).json({
                 success: false,
                 code: "DEPARTMENT_MAINTENANCE",
-                message: error.message,
+                message: publicMessage(res, error),
                 data: { name: error.categoryName }
             });
         }
 
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -99,7 +100,7 @@ exports.createCategory = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -118,7 +119,7 @@ exports.updateCategory = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -136,7 +137,7 @@ exports.uploadCover = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -154,7 +155,7 @@ exports.deactivateCategory = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -173,7 +174,7 @@ exports.enterMaintenance = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -190,7 +191,7 @@ exports.activateCategory = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

@@ -111,6 +111,11 @@ export default defineConfig(({ mode }) => ({
         // exactly the scenario that trips the timeout. Raise it on a
         // beefier or CI box to get parallelism back.
         pool: "forks",
+        // Node 25+ ships its own (empty) localStorage global, which hides
+        // jsdom's one and breaks every test that touches storage.
+        execArgv: process.allowedNodeEnvironmentFlags.has("--experimental-webstorage")
+            ? ["--no-experimental-webstorage"]
+            : [],
         maxWorkers: 1,
         testTimeout: 20000,
         hookTimeout: 20000,

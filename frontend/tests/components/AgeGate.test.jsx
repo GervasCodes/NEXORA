@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import AgeGate, { AGE_OK_KEY, AGE_BLOCKED_KEY } from "../../src/components/AgeGate";
+import AgeGate from "../../src/components/AgeGate";
+import api from "../../src/api/client";
 
 vi.mock("../../src/api/client", () => ({ default: { post: vi.fn() }, extractErrorMessage: () => "error" }));
 vi.mock("../../src/context/AuthContext", () => ({ useAuth: () => ({ logout: vi.fn() }) }));
@@ -13,23 +14,25 @@ const answer = (value) => {
     fireEvent.click(screen.getByRole("button", { name: "age.confirm" }));
 };
 
-describe("AgeGate for visitors", () => {
-    beforeEach(() => localStorage.clear());
+describe("AgeGate after login", () => {
+    beforeEach(() => vi.clearAllMocks());
 
-    it("lets an adult in and remembers it", () => {
-        const onVerified = vi.fn();
-        render(<MemoryRouter><AgeGate onVisitorVerified={onVerified} /></MemoryRouter>);
+    it("sends the date of birth to the server", () => {
+        api.post.mockReturnValue(new Promise(() => {}));
+        render(<MemoryRouter><AgeGate /></MemoryRouter>);
         answer("1990-01-01");
-        expect(onVerified).toHaveBeenCalled();
-        expect(localStorage.getItem(AGE_OK_KEY)).toBe("1");
+        expect(api.post).toHaveBeenCalledWith("/auth/age-verification", { date_of_birth: "1990-01-01" });
     });
 
-    it("blocks someone under 18", () => {
-        const onVerified = vi.fn();
-        render(<MemoryRouter><AgeGate onVisitorVerified={onVerified} /></MemoryRouter>);
+    it("shows the blocked screen when the server restricts the account", async () => {
+        api.post.mockRejectedValue({ response: { data: { code: "AGE_RESTRICTED" } } });
+        render(<MemoryRouter><AgeGate /></MemoryRouter>);
         answer(`${new Date().getFullYear() - 10}-01-01`);
-        expect(onVerified).not.toHaveBeenCalled();
-        expect(localStorage.getItem(AGE_BLOCKED_KEY)).toBe("1");
+        await waitFor(() => expect(screen.getByText("age.blockedTitle")).toBeInTheDocument());
+    });
+
+    it("starts blocked for an already restricted account", () => {
+        render(<MemoryRouter><AgeGate restricted /></MemoryRouter>);
         expect(screen.getByText("age.blockedTitle")).toBeInTheDocument();
     });
 });

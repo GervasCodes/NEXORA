@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const sellerService = require("./seller.service");
 const { validationResult } = require("express-validator");
 
@@ -28,7 +29,7 @@ exports.createSellerProfile = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -46,7 +47,7 @@ exports.getSellerProfile = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -68,7 +69,7 @@ exports.updateSellerProfile = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -89,7 +90,7 @@ exports.uploadStoreLogo = async (req, res) => {
     } catch (error) {
         res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -110,7 +111,7 @@ exports.uploadStoreBanner = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -137,7 +138,7 @@ exports.uploadPromoVideo = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -154,7 +155,7 @@ exports.deletePromoVideo = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -171,7 +172,7 @@ exports.getDeliveryRoster = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -189,7 +190,7 @@ exports.addDeliveryAgent = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -206,7 +207,7 @@ exports.removeDeliveryAgent = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -225,7 +226,7 @@ exports.getCollections = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -243,7 +244,7 @@ exports.createCollection = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -260,7 +261,7 @@ exports.deleteCollection = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -277,7 +278,7 @@ exports.getCollectionProducts = async (req, res) => {
     } catch (error) {
         return res.status(404).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -294,7 +295,7 @@ exports.addProductToCollection = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -311,7 +312,7 @@ exports.removeProductFromCollection = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -328,7 +329,7 @@ exports.getAnalytics = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -358,7 +359,7 @@ exports.getAdvancedAnalytics = async (req, res) => {
         return res.json({ success: true, data });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -374,7 +375,7 @@ exports.exportAnalyticsCsv = async (req, res) => {
         return res.status(200).send(csv);
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 
@@ -391,7 +392,7 @@ exports.setMerchantType = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -405,6 +406,6 @@ exports.getOverview = async (req, res) => {
 
         return res.json({ success: true, data: overview });
     } catch (error) {
-        return res.status(error.status || 400).json({ success: false, message: error.message });
+        return res.status(error.status || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };

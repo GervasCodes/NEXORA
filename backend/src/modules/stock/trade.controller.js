@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const salesService = require("./sales.service");
 const purchasesService = require("./purchases.service");
 const partiesService = require("./parties.service");
@@ -9,7 +10,7 @@ const wrap = (fn) => async (req, res) => {
     } catch (error) {
         // A PDF may already be streaming; JSON can't follow that.
         if (res.headersSent) return res.end();
-        return res.status(error.statusCode || 400).json({ success: false, message: error.message });
+        return res.status(error.statusCode || 400).json({ success: false, message: publicMessage(res, error) });
     }
 };
 

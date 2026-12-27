@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const cartService = require("./cart.service");
 
 exports.addToCart = async (req, res) => {
@@ -20,7 +21,7 @@ exports.addToCart = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -37,7 +38,7 @@ exports.getCart = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -63,7 +64,7 @@ exports.updateCartItem = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -82,7 +83,7 @@ exports.removeFromCart = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -99,7 +100,7 @@ exports.clearCart = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

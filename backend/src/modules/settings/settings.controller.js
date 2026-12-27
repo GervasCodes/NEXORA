@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const settingsService = require("../settings/settings.service");
 const monetizationScheduleService = require("../monetizationSchedule/monetizationSchedule.service");
 
@@ -25,6 +26,6 @@ exports.getStatus = async (req, res) => {
         return res.json({ success: true, data: flags });
 
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

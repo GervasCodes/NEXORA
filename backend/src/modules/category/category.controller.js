@@ -1,3 +1,4 @@
+const publicMessage = require("../../utils/publicMessage");
 const categoryService = require("./category.service");
 
 exports.listPublic = async (req, res) => {
@@ -12,7 +13,7 @@ exports.listPublic = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -29,7 +30,7 @@ exports.listForAdmin = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -46,7 +47,7 @@ exports.getTrustStats = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -63,7 +64,7 @@ exports.getServicesTile = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -80,7 +81,7 @@ exports.listDepartments = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -97,7 +98,7 @@ exports.getHomeHighlights = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -123,14 +124,14 @@ exports.getDepartment = async (req, res) => {
             return res.status(503).json({
                 success: false,
                 code: "DEPARTMENT_MAINTENANCE",
-                message: error.message,
+                message: publicMessage(res, error),
                 data: { name: error.departmentName, estimatedReturn: error.estimatedReturn }
             });
         }
 
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -150,7 +151,7 @@ exports.createCategory = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -169,7 +170,7 @@ exports.updateCategory = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -187,7 +188,7 @@ exports.uploadCover = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -207,7 +208,7 @@ exports.deactivateCategory = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -226,7 +227,7 @@ exports.enterMaintenance = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -243,7 +244,7 @@ exports.activateCategory = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -269,7 +270,7 @@ exports.scheduleMaintenance = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -286,7 +287,7 @@ exports.cancelScheduledMaintenance = async (req, res) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };
@@ -301,6 +302,6 @@ exports.getHomeBootstrap = async (req, res) => {
         res.set("Cache-Control", "public, max-age=15, stale-while-revalidate=60");
         return res.json({ success: true, data: bundle });
     } catch (error) {
-        return res.status(400).json({ success: false, message: error.message });
+        return res.status(400).json({ success: false, message: publicMessage(res, error) });
     }
 };

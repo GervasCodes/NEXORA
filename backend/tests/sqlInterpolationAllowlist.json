@@ -147,9 +147,15 @@
   "src/modules/payment/payment.service.js": [
     "dailyCap"
   ],
+  "src/modules/paymentNumber/paymentNumber.service.js": [
+    "USABLE"
+  ],
   "src/modules/pickupPoint/pickupPoint.repository.js": [
     "conditions.join(\" AND \")",
     "sets.join(\", \")"
+  ],
+  "src/modules/portfolio/portfolio.repository.js": [
+    "COLUMNS"
   ],
   "src/modules/pos/pos.repository.js": [
     "OFFLINE_WHERE",

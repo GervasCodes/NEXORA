@@ -1,3 +1,4 @@
+const publicMessage = require("../utils/publicMessage");
 const authRepository = require("../modules/auth/auth.repository");
 
 // A delivery agent account can log in immediately after registering, but
@@ -37,7 +38,7 @@ module.exports = async (req, res, next) => {
     } catch (error) {
         return res.status(400).json({
             success: false,
-            message: error.message
+            message: publicMessage(res, error)
         });
     }
 };

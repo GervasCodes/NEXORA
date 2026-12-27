@@ -1,3 +1,4 @@
+import PortfolioGallery from "../components/portfolio/PortfolioGallery";
 import { useEffect, useRef, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import api from "../api/client";
@@ -550,6 +551,8 @@ export default function StorePage() {
                             emptyTitle={t("store.noProductsTitle")}
                             emptyHint={t("store.noProductsHint")}
                         />
+
+                        <PortfolioGallery sellerId={store.user_id} />
 
                         {storeServices.length > 0 && (
                             <section className="mt-12">

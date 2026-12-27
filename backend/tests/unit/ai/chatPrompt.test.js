@@ -18,9 +18,8 @@ describe("chatPrompt.buildChatSystemPrompt", () => {
         expect(BEHAVIOUR_RULES).toMatch(/offer help with NEXORA/i);
     });
 
-    it("declines off-topic requests kindly", () => {
-        expect(BEHAVIOUR_RULES).toMatch(/off-topic/i);
-        expect(BEHAVIOUR_RULES).toMatch(/decline kindly/i);
+    it("declines harmful requests kindly", () => {
+        expect(BEHAVIOUR_RULES).toMatch(/harmful requests kindly/i);
     });
 
     it("states the information-only rule and the do-it-yourself behaviour", () => {

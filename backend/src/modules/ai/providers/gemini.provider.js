@@ -13,7 +13,8 @@ const THINKING_HEADROOM = 512;
 // Our features are short explanations and chat replies, so think as little as
 // the model allows. Older (2.x) models reject thinkingLevel altogether.
 const thinkingLevel = () => {
-    if (/^gemini-(helium|3[.-].*flash)/i.test(MODEL)) return "MINIMAL";
+    // 3.7 and 3.8 Flash and the Gemini 4 models reject MINIMAL, so it is an allow-list.
+    if (/^gemini-(helium|3\.[56]-flash|3-flash|3\.[15]-flash-lite)/i.test(MODEL)) return "MINIMAL";
     if (/^gemini-(3|4|neon|hydrogen|carbon)/i.test(MODEL)) return "LOW";
     return null;
 };
@@ -45,7 +46,7 @@ exports.complete = async ({ system, messages, maxTokens = 500 }) => {
                     parts: [{ text: m.content }]
                 })),
                 generationConfig: level
-                    ? { maxOutputTokens: maxTokens + THINKING_HEADROOM, thinkingConfig: { thinkingLevel: level } }
+                    ? { maxOutputTokens: maxTokens + (level === "LOW" ? THINKING_HEADROOM * 4 : THINKING_HEADROOM), thinkingConfig: { thinkingLevel: level } }
                     : { maxOutputTokens: maxTokens }
             }),
             signal: controller.signal

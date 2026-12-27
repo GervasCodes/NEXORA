@@ -1,10 +1,11 @@
 const { body, param, query } = require("express-validator");
 
-// Capped well below what a legitimate question needs, mainly to bound
-// the token cost (and therefore spend-guard risk) of a single request.
-// history is optional prior conversation turns - capped to the same 6
-// messages ai.service.js#chat trims to server-side, each message's
-// content capped at the same 1000-char limit as message itself.
+// The message is capped to bound the token cost of one request. History is
+// optional prior turns: it is trimmed here rather than rejected, because a
+// long chat or a long assistant reply must not make every later message fail.
+const MAX_HISTORY = 6;
+const MAX_HISTORY_CHARS = 1500;
+
 exports.chatValidation = [
     body("message")
         .trim()
@@ -15,13 +16,16 @@ exports.chatValidation = [
         .isIn(["en", "sw"]).withMessage("Language must be 'en' or 'sw'"),
     body("history")
         .optional()
-        .isArray({ max: 6 }).withMessage("History must be an array of at most 6 messages"),
+        .isArray().withMessage("History must be an array")
+        .bail()
+        .customSanitizer((history) => history.slice(-MAX_HISTORY)),
     body("history.*.role")
         .isIn(["user", "assistant"]).withMessage("Each history message must have role 'user' or 'assistant'"),
     body("history.*.content")
         .trim()
         .notEmpty().withMessage("Each history message must have content")
-        .isLength({ max: 1000 }).withMessage("History message content is too long")
+        .bail()
+        .customSanitizer((content) => String(content).slice(0, MAX_HISTORY_CHARS))
 ];
 
 exports.searchParseValidation = [

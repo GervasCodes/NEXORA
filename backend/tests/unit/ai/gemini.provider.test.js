@@ -101,4 +101,15 @@ describe("ai/providers/gemini.provider", () => {
 
         expect(JSON.parse(global.fetch.mock.calls[0][1].body).generationConfig).toEqual({ maxOutputTokens: 100 });
     });
+
+    it.each(["gemini-3.8-flash", "gemini-4-hydrogen"])("asks %s for LOW thinking, since it rejects MINIMAL", async (model) => {
+        process.env.GEMINI_API_KEY = "gm-test";
+        process.env.GEMINI_MODEL = model;
+        const provider = require("../../../src/modules/ai/providers/gemini.provider");
+        global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ candidates: [] }) });
+
+        await provider.complete({ system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 100 });
+
+        expect(JSON.parse(global.fetch.mock.calls[0][1].body).generationConfig.thinkingConfig).toEqual({ thinkingLevel: "LOW" });
+    });
 });

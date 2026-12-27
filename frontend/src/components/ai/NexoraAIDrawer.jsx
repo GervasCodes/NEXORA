@@ -140,8 +140,9 @@ export default function NexoraAIDrawer() {
         // sendChatMessage/ai.service.js expect - captured before the
         // just-added user message below, which goes as `message` itself.
         const history = messages
-            .filter((m) => m.role === "user" || m.role === "assistant")
-            .map((m) => ({ role: m.role, content: m.text }));
+            .filter((m) => (m.role === "user" || m.role === "assistant") && !m.error && m.text?.trim())
+            .slice(-6)
+            .map((m) => ({ role: m.role, content: m.text.slice(0, 1000) }));
 
         setMessages((prev) => [...prev, { role: "user", text }]);
         setInput("");

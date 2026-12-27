@@ -186,16 +186,16 @@ exports.findConversationsByUser = async (userId, { archived = false } = {}) => {
         LEFT JOIN users agent ON agent.id = c.delivery_agent_id
         WHERE (c.buyer_id = ? OR c.seller_id = ? OR c.delivery_agent_id = ?)
         AND NOT (
-            (c.buyer_id = ? AND c.buyer_deleted_at IS NOT NULL AND c.updated_at <= c.buyer_deleted_at) OR
-            (c.seller_id = ? AND c.seller_deleted_at IS NOT NULL AND c.updated_at <= c.seller_deleted_at) OR
-            (c.delivery_agent_id = ? AND c.agent_deleted_at IS NOT NULL AND c.updated_at <= c.agent_deleted_at)
+            (c.buyer_id = ? AND c.buyer_deleted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM messages n WHERE n.conversation_id = c.id AND n.created_at > c.buyer_deleted_at)) OR
+            (c.seller_id = ? AND c.seller_deleted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM messages n WHERE n.conversation_id = c.id AND n.created_at > c.seller_deleted_at)) OR
+            (c.delivery_agent_id = ? AND c.agent_deleted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM messages n WHERE n.conversation_id = c.id AND n.created_at > c.agent_deleted_at))
         )
         AND ${archived ? "" : "NOT"} (
             (c.buyer_id = ? AND c.buyer_archived_at IS NOT NULL) OR
             (c.seller_id = ? AND c.seller_archived_at IS NOT NULL) OR
             (c.delivery_agent_id = ? AND c.agent_archived_at IS NOT NULL)
         )
-        ORDER BY c.updated_at DESC`;
+        ORDER BY COALESCE((SELECT MAX(l.created_at) FROM messages l WHERE l.conversation_id = c.id), c.created_at) DESC`;
 
     // my_cleared_at, my_muted_at, my_archived_at (3x3), last_message
     // subquery (3), unread_count subquery (1+3), main WHERE (3), NOT
@@ -235,9 +235,9 @@ exports.countUnreadMessages = async (userId) => {
             FROM conversations c
             WHERE (c.buyer_id = ? OR c.seller_id = ? OR c.delivery_agent_id = ?)
             AND NOT (
-                (c.buyer_id = ? AND c.buyer_deleted_at IS NOT NULL AND c.updated_at <= c.buyer_deleted_at) OR
-                (c.seller_id = ? AND c.seller_deleted_at IS NOT NULL AND c.updated_at <= c.seller_deleted_at) OR
-                (c.delivery_agent_id = ? AND c.agent_deleted_at IS NOT NULL AND c.updated_at <= c.agent_deleted_at)
+                (c.buyer_id = ? AND c.buyer_deleted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM messages n WHERE n.conversation_id = c.id AND n.created_at > c.buyer_deleted_at)) OR
+                (c.seller_id = ? AND c.seller_deleted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM messages n WHERE n.conversation_id = c.id AND n.created_at > c.seller_deleted_at)) OR
+                (c.delivery_agent_id = ? AND c.agent_deleted_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM messages n WHERE n.conversation_id = c.id AND n.created_at > c.agent_deleted_at))
             )
         ) t`,
         [userId, userId, userId, userId, userId, userId, userId, userId, userId, userId]
@@ -437,7 +437,8 @@ exports.findMessageById = async (messageId) => {
 exports.softDeleteMessage = async (messageId) => {
     await db.query(
         `UPDATE messages
-        SET message = '', is_deleted = TRUE, deleted_at = NOW()
+        SET message = '', attachment_url = NULL, attachment_type = NULL, attachment_name = NULL,
+            attachment_size = NULL, is_deleted = TRUE, deleted_at = NOW()
         WHERE id = ?`,
         [messageId]
     );
@@ -452,7 +453,8 @@ exports.setClearedAt = async (conversationId, clearedColumn) => {
 
 // "Delete chat" (list-level, per-user): stamps this user's deleted_at
 // column. The conversation stops appearing in findConversationsByUser for
-// them until a new message bumps conversations.updated_at again.
+// them until a message newer than that stamp arrives. (Not conversations.updated_at:
+// the database bumps it on every update, including this one and "clear chat".)
 exports.setDeletedAt = async (conversationId, deletedColumn) => {
     await db.query(
         `UPDATE conversations SET ${deletedColumn} = NOW() WHERE id = ?`,

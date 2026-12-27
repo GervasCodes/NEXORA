@@ -34,6 +34,7 @@ export default function Messages() {
     const [conversations, setConversations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [confirmingId, setConfirmingId] = useState(null);
+    const [actionsOpenId, setActionsOpenId] = useState(null);
     const [deletingId, setDeletingId] = useState(null);
     const toast = useToast();
     const [maintenance, setMaintenance] = useState(null);
@@ -283,7 +284,7 @@ export default function Messages() {
                         <li key={c.id} className="group relative animate-fade-in" style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}>
                             <Link
                                 to={`/messages/${c.id}`}
-                                className="py-4 flex items-center gap-4 hover:bg-line/20 transition-colors -mx-2 px-2 rounded-md"
+                                className="py-4 flex items-center gap-4 hover:bg-line/20 transition-colors -mx-2 px-2 rounded-md [@media(hover:none)]:pr-9"
                             >
                                 <Avatar name={otherPartyName(c)} src={otherPartyPhoto(c)} size="md" />
 
@@ -312,7 +313,24 @@ export default function Messages() {
                             </Link>
 
                             {confirmingId !== c.id ? (
-                                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                                <>
+                                <button
+                                    type="button"
+                                    onClick={() => setActionsOpenId((v) => (v === c.id ? null : c.id))}
+                                    aria-expanded={actionsOpenId === c.id}
+                                    aria-label={t("messages.actionsAria")}
+                                    className="hidden [@media(hover:none)]:flex absolute right-0 bottom-1 w-9 h-9 items-center justify-center text-ash text-lg"
+                                >
+                                    ⋮
+                                </button>
+                                {/* Hidden actions must not catch taps, or a touch on the row's edge could hit "Delete". */}
+                                <div
+                                    className={`absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-2 transition-opacity [@media(hover:none)]:right-10 [@media(hover:none)]:top-auto [@media(hover:none)]:bottom-1 [@media(hover:none)]:translate-y-0 ${
+                                        actionsOpenId === c.id
+                                            ? "opacity-100 bg-paper rounded-full pl-2"
+                                            : "opacity-0 pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto"
+                                    }`}
+                                >
                                     <button
                                         type="button"
                                         onClick={() => togglePin(c.id)}
@@ -349,6 +367,7 @@ export default function Messages() {
                                         {t("messages.deleteButton")}
                                     </button>
                                 </div>
+                                </>
                             ) : (
                                 <div className="absolute right-1 top-1/2 -translate-y-1/2 glass-strong rounded-md shadow-lg px-3 py-2 flex items-center gap-2 text-xs z-10 whitespace-nowrap">
                                     <span className="text-ash">{t("chat.deleteConversationConfirm")}</span>

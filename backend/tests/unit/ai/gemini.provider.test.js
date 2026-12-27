@@ -43,7 +43,9 @@ describe("ai/providers/gemini.provider", () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
         const [url, requestInit] = fetchMock.mock.calls[0];
         expect(url).toContain("generativelanguage.googleapis.com");
-        expect(url).toContain("key=gm-test");
+        expect(url).toContain("/models/gemini-helium:generateContent");
+        expect(url).not.toContain("gm-test");
+        expect(requestInit.headers["x-goog-api-key"]).toBe("gm-test");
 
         const body = JSON.parse(requestInit.body);
         expect(body.systemInstruction).toEqual({ parts: [{ text: "sys" }] });
@@ -51,7 +53,8 @@ describe("ai/providers/gemini.provider", () => {
             { role: "user", parts: [{ text: "hi" }] },
             { role: "model", parts: [{ text: "prior reply" }] }
         ]);
-        expect(body.generationConfig.maxOutputTokens).toBe(300);
+        // Room for reasoning on top of the answer, with reasoning kept to the minimum.
+        expect(body.generationConfig).toEqual({ maxOutputTokens: 812, thinkingConfig: { thinkingLevel: "MINIMAL" } });
 
         expect(result).toEqual({ text: "hello from gemini", inputTokens: 12, outputTokens: 6, truncated: false });
     });
@@ -69,5 +72,33 @@ describe("ai/providers/gemini.provider", () => {
         await expect(
             provider.complete({ system: "sys", messages: [{ role: "user", content: "hi" }] })
         ).rejects.toThrow(/Gemini API error 400/);
+    });
+
+    it("leaves reasoning parts out of the answer and counts their tokens", async () => {
+        process.env.GEMINI_API_KEY = "gm-test";
+        const provider = require("../../../src/modules/ai/providers/gemini.provider");
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                candidates: [{ content: { parts: [{ text: "thinking...", thought: true }, { text: "answer" }] } }],
+                usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 2, thoughtsTokenCount: 3 }
+            })
+        });
+
+        const result = await provider.complete({ system: "s", messages: [{ role: "user", content: "hi" }] });
+
+        expect(result.text).toBe("answer");
+        expect(result.outputTokens).toBe(5);
+    });
+
+    it("sends no thinking setting to an older model that would reject it", async () => {
+        process.env.GEMINI_API_KEY = "gm-test";
+        process.env.GEMINI_MODEL = "gemini-2.5-flash";
+        const provider = require("../../../src/modules/ai/providers/gemini.provider");
+        global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ candidates: [] }) });
+
+        await provider.complete({ system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 100 });
+
+        expect(JSON.parse(global.fetch.mock.calls[0][1].body).generationConfig).toEqual({ maxOutputTokens: 100 });
     });
 });

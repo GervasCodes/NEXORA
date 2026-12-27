@@ -107,7 +107,7 @@ export default function PhoneInput({ value, onChange, required = false, disabled
                     setNational(e.target.value);
                     emit(dial, e.target.value);
                 }}
-                className={`flex-1 border rounded-md px-3 py-2 text-base focus-ring disabled:opacity-60 ${error ? "border-coral focus:border-coral" : "border-line"} ${className}`}
+                className={`flex-1 min-w-0 border rounded-md px-3 py-2 text-base focus-ring disabled:opacity-60 ${error ? "border-coral focus:border-coral" : "border-line"} ${className}`}
             />
         </div>
         {error && (

@@ -862,14 +862,7 @@ exports.explainForecast = async ({ userId, vertical }) => {
         feature: "admin_forecast_explain",
         system: `Phrase this statistical revenue forecast for an admin in 1-2 short plain-text sentences, using ONLY the numbers given below. This forecast is a simple trend-line projection, not a guarantee - say so if the direction is notable. Do not invent a cause for the trend or any number not present in the facts.\n\nFacts:\n${facts}`,
         userMessage: "Explain this forecast.",
-        maxTokens: 150,
-        // Phase 5 (production error fixes): Gemini was consistently
-        // returning 429 (quota exceeded) for this feature - not
-        // intermittent, every call. Prefer Groq, then OpenRouter, and
-        // only fall back to whatever AI_PROVIDER is globally set to
-        // (kept last so this still works if neither is configured in a
-        // given environment) - see registry.js#getProviderChain.
-        providerOrder: ["groq", "openrouter", process.env.AI_PROVIDER]
+        maxTokens: 150
     });
     const reply = result?.text || null;
 
@@ -905,11 +898,7 @@ exports.explainPersonalizationHealth = async ({ userId }) => {
         feature: "admin_personalization_explain",
         system: `Explain in 2-3 short plain-text sentences what these buyer stats imply for personalized recommendations, using ONLY the facts given. NEXORA's recommendation engine is rule-based: a buyer with purchase history gets results from their own top categories, a buyer with no history gets platform-wide trending instead - so buyers without purchase history are the ones currently seeing trending, not personalized, results. Do not invent a click-through rate, conversion number, or any figure not present in the facts.\n\nFacts:\n${facts}`,
         userMessage: "Explain personalization coverage.",
-        maxTokens: 200,
-        // Phase 5 (production error fixes): same reasoning as
-        // explainForecast above - Gemini's 429s are consistent, not
-        // occasional, for this feature too.
-        providerOrder: ["groq", "openrouter", process.env.AI_PROVIDER]
+        maxTokens: 200
     });
     const reply = result?.text || null;
 

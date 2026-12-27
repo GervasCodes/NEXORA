@@ -46,6 +46,7 @@ export default function MessageBubble({
     const { t } = useLanguage();
     const [openMenuId, setOpenMenuId] = useState(false);
     const [pickerOpen, setPickerOpen] = useState(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
     const pressTimer = useRef(null);
 
     const startLongPress = () => {
@@ -97,13 +98,20 @@ export default function MessageBubble({
                 <div className="relative shrink-0 self-center">
                     <button
                         type="button"
-                        onClick={() => setOpenMenuId((v) => !v)}
-                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-ash hover:text-ink transition-opacity px-1"
-                        aria-label="Message options"
+                        onClick={() => {
+                            setConfirmingDelete(false);
+                            setOpenMenuId((v) => !v);
+                        }}
+                        aria-expanded={openMenuId}
+                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 text-ash hover:text-ink transition-opacity px-1"
+                        aria-label={t("chat.messageOptions")}
                     >
                         ⋮
                     </button>
                     {openMenuId && (
+                        <>
+                        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- invisible click-catcher that closes the menu; the menu button toggles it for keyboard users */}
+                        <div className="fixed inset-0 z-[5]" onClick={() => setOpenMenuId(false)} />
                         <div className="absolute right-0 bottom-full mb-1 glass-strong rounded-md shadow-lg py-1 z-10 whitespace-nowrap animate-scale-in">
                             <button
                                 type="button"
@@ -118,14 +126,20 @@ export default function MessageBubble({
                             <button
                                 type="button"
                                 onClick={() => {
+                                    // Deleting is for everyone and can't be undone, so ask once.
+                                    if (!confirmingDelete) {
+                                        setConfirmingDelete(true);
+                                        return;
+                                    }
                                     setOpenMenuId(false);
                                     onDeleteMessage(m.id);
                                 }}
                                 className="block w-full text-left px-3 py-1.5 text-xs text-coral hover:bg-coral/10 transition-colors"
                             >
-                                Delete message
+                                {confirmingDelete ? t("chat.deleteMessageConfirm") : t("chat.deleteMessage")}
                             </button>
                         </div>
+                        </>
                     )}
                 </div>
             )}
@@ -178,7 +192,7 @@ export default function MessageBubble({
                     }
                 >
                     {m.is_deleted ? (
-                        "This message was deleted"
+                        t("chat.messageDeleted")
                     ) : (
                         <div className="space-y-1.5">
                             {replyText && (
@@ -263,7 +277,7 @@ export default function MessageBubble({
                 <button
                     type="button"
                     onClick={() => onReply(m)}
-                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-ash hover:text-ink transition-opacity px-1 self-center text-xs"
+                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 text-ash hover:text-ink transition-opacity px-1 self-center text-xs"
                     aria-label={t("chat.reply")}
                 >
                     ↩
@@ -273,8 +287,8 @@ export default function MessageBubble({
                 <button
                     type="button"
                     onClick={() => setPickerOpen((v) => !v)}
-                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-ash hover:text-ink transition-opacity px-1 self-center"
-                    aria-label="React"
+                    className="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 text-ash hover:text-ink transition-opacity px-1 self-center"
+                    aria-label={t("chat.react")}
                 >
                     <SmileyIcon className="w-4 h-4" />
                 </button>

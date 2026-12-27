@@ -57,6 +57,12 @@ Seller is separately responsible for lawful handling of that data.
   rights, property, or safety of NEXORA, our users, or the public.
 - We do **not** sell personal data to third parties for their own marketing purposes.
 
+**AI assistant.** When you use an AI feature, the text you type and the figures needed to answer
+it are sent to an AI provider (currently Google Gemini). Under Google's free service terms, Google
+may use that text to improve its products, and it may be reviewed by people. Do not type passwords,
+ID numbers, payment details or other sensitive information into the AI assistant. Private messages
+between users are not sent to the assistant.
+
 ## 5. Data retention
 
 We keep account and order data for as long as your account is active and for a further

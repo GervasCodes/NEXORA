@@ -57,6 +57,11 @@ export default function LocationPicker({
     const [problem, setProblem] = useState(null);
     const [promptDismissed, setPromptDismissed] = useState(false);
 
+    // Saved coordinates arrive from the database as strings ("-6.8043510"), and
+    // Leaflet's bounds check recurses forever on strings, so convert them first.
+    const hasPin = value?.lat != null && value?.lng != null;
+    const pin = hasPin ? { lat: Number(value.lat), lng: Number(value.lng) } : null;
+
     // Guards against a slower, earlier lookup overwriting a newer one if the
     // pin gets moved again before the first request returns.
     const requestIdRef = useRef(0);
@@ -140,8 +145,8 @@ export default function LocationPicker({
 
             <div className="rounded-md overflow-hidden border border-line" style={{ height: 260 }}>
                 <MapContainer
-                    center={value ? [value.lat, value.lng] : DEFAULT_CENTER}
-                    zoom={value ? 15 : 12}
+                    center={pin ? [pin.lat, pin.lng] : DEFAULT_CENTER}
+                    zoom={pin ? 15 : 12}
                     style={{ height: "100%", width: "100%" }}
                 >
                     <TileLayer
@@ -149,10 +154,10 @@ export default function LocationPicker({
                         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                     />
                     <ClickToPlace onPick={handlePick} />
-                    <KeepPinInView position={value} />
-                    {value && (
+                    <KeepPinInView position={pin} />
+                    {pin && (
                         <Marker
-                            position={[value.lat, value.lng]}
+                            position={[pin.lat, pin.lng]}
                             icon={destinationIcon}
                             draggable
                             eventHandlers={markerHandlers}

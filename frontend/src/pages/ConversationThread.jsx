@@ -43,6 +43,7 @@ export default function ConversationThread() {
     const [draft, setDraft] = useState("");
     const [error, setError] = useState("");
     const [confirmingClear, setConfirmingClear] = useState(false);
+    const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
     const [clearing, setClearing] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [deletingChat, setDeletingChat] = useState(false);
@@ -556,13 +557,20 @@ export default function ConversationThread() {
     }, []);
 
     const handleDeleteMessage = async (messageId) => {
+        let original = null;
         setMessages((prev) =>
-            prev.map((m) => (m.id === messageId ? { ...m, is_deleted: true, message: "" } : m))
+            prev.map((m) => {
+                if (m.id !== messageId) return m;
+                original = m;
+                return { ...m, is_deleted: true, message: "", attachment_url: null };
+            })
         );
 
         try {
             await api.delete(`/chat/conversations/${id}/messages/${messageId}`);
         } catch (err) {
+            // Put it back: it's still there for the other person.
+            if (original) setMessages((prev) => prev.map((m) => (m.id === messageId ? original : m)));
             setError(extractErrorMessage(err));
         }
     };
@@ -665,9 +673,27 @@ export default function ConversationThread() {
                 </Link>
 
                 {!confirmingClear && !confirmingDelete && (
-                    <div className="flex items-center gap-3">
+                    <button
+                        type="button"
+                        onClick={() => setHeaderMenuOpen((v) => !v)}
+                        aria-expanded={headerMenuOpen}
+                        aria-label={t("messages.actionsAria")}
+                        className="sm:hidden w-10 h-9 flex items-center justify-center text-ash text-xl"
+                    >
+                        ⋮
+                    </button>
+                )}
+
+                {!confirmingClear && !confirmingDelete && (
+                    // A drop-down on phones (four labels don't fit on one line), a row on wider screens.
+                    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only closes the menu after one of its buttons is used
+                    <div
+                        onClick={(e) => e.target.closest("[data-closes-menu]") && setHeaderMenuOpen(false)}
+                        className={`${headerMenuOpen ? "flex" : "hidden"} absolute right-3 top-full z-20 flex-col items-start gap-4 bg-paper border border-line rounded-md shadow-lg px-4 py-3 sm:static sm:flex sm:flex-row sm:items-center sm:gap-3 sm:border-0 sm:shadow-none sm:p-0`}
+                    >
                         <button
                             type="button"
+                            data-closes-menu
                             onClick={() => setSearchOpen((v) => !v)}
                             className="text-xs text-ash hover:text-ink transition-colors"
                             aria-label={t("chat.searchAria")}
@@ -693,6 +719,7 @@ export default function ConversationThread() {
                         </div>
                         <button
                             type="button"
+                            data-closes-menu
                             onClick={() => setConfirmingClear(true)}
                             className="text-xs text-ash hover:text-coral transition-colors"
                         >
@@ -700,6 +727,7 @@ export default function ConversationThread() {
                         </button>
                         <button
                             type="button"
+                            data-closes-menu
                             onClick={() => setConfirmingDelete(true)}
                             className="text-xs text-ash hover:text-coral transition-colors"
                         >

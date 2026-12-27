@@ -120,7 +120,7 @@ export default function AdminAuditLogs() {
                     <select
                         value={category}
                         onChange={(e) => { setCategory(e.target.value); setPage(1); }}
-                        className="border border-line rounded-md px-3 py-1.5 text-sm"
+                        className="w-full sm:w-auto max-w-full border border-line rounded-md px-3 py-1.5 text-sm"
                     >
                         {CATEGORIES.map((c) => (
                             <option key={c.value} value={c.value}>{c.label}</option>
@@ -190,9 +190,9 @@ export default function AdminAuditLogs() {
                                     </button>
                                 </div>
 
-                                <p className="text-sm text-ink/90 mt-2">{log.description || "—"}</p>
+                                <p className="text-sm text-ink/90 mt-2 break-words">{log.description || "—"}</p>
 
-                                <p className="text-xs text-ash mt-1">
+                                <p className="text-xs text-ash mt-1 break-all">
                                     {log.actor_email
                                         ? `${log.actor_first_name} ${log.actor_last_name} (${log.actor_email})${log.actor_role ? ` · ${log.actor_role}` : ""}`
                                         : "System / unattributed"}

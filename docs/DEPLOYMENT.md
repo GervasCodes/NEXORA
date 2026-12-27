@@ -381,7 +381,7 @@ values plus that provider's API key:
 |---|---|---|---|
 | `anthropic` | `ANTHROPIC_API_KEY` | `claude-sonnet-4-5-20250929` | Native Anthropic Messages API |
 | `openai` | `OPENAI_API_KEY` | `gpt-4o-mini` | Also honors `AI_PROVIDER_BASE_URL` to point at any OpenAI-compatible endpoint (Azure OpenAI, a self-hosted gateway) |
-| `gemini` | `GEMINI_API_KEY` | `gemini-2.0-flash` | Google Generative Language API |
+| `gemini` | `GEMINI_API_KEY` | `gemini-helium` | Google Generative Language API |
 | `groq` | `GROQ_API_KEY` | `llama-3.3-70b-versatile` | OpenAI-compatible endpoint |
 | `openrouter` | `OPENROUTER_API_KEY` | `openai/gpt-4o-mini` | OpenAI-compatible; `AI_MODEL` can name any model OpenRouter routes to (e.g. `anthropic/claude-3.5-haiku`). Optional `AI_OPENROUTER_SITE_URL`/`AI_OPENROUTER_SITE_NAME` are used only for OpenRouter's own attribution dashboard |
 

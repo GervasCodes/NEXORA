@@ -247,7 +247,7 @@ export default function AdminDashboard() {
                             to={item.to}
                             className="border border-line rounded-lg px-3 py-2.5 hover:border-ink transition-colors"
                         >
-                            <p className="text-[11px] uppercase tracking-wide text-ash truncate">{item.label}</p>
+                            <p className="text-[11px] uppercase tracking-wide text-ash leading-tight">{item.label}</p>
                             <p className={`text-lg font-medium price flex items-center gap-1.5 ${count > 0 ? "text-coral" : ""}`}>
                                 {count}
                                 {count > 0 && <span className="w-1.5 h-1.5 rounded-full bg-coral" aria-hidden="true" />}
@@ -258,11 +258,11 @@ export default function AdminDashboard() {
                 {businessMetrics && (
                     <>
                         <div className="border border-line rounded-lg px-3 py-2.5">
-                            <p className="text-[11px] uppercase tracking-wide text-ash truncate">GMV today</p>
+                            <p className="text-[11px] uppercase tracking-wide text-ash leading-tight">GMV today</p>
                             <p className="text-lg font-medium price">{formatMoney(businessMetrics.gmv.today)}</p>
                         </div>
                         <div className="border border-line rounded-lg px-3 py-2.5">
-                            <p className="text-[11px] uppercase tracking-wide text-ash truncate">Active today</p>
+                            <p className="text-[11px] uppercase tracking-wide text-ash leading-tight">Active today</p>
                             <p className="text-lg font-medium price">{businessMetrics.activeUsers.total.dau}</p>
                         </div>
                     </>

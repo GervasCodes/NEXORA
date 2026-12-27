@@ -10,13 +10,14 @@ exports.create = async ({ productId, sellerId, groupPrice, minParticipants, dead
 };
 
 exports.findById = async (id) => {
-    // p.image_url AS product_image (Phase 4 remediation) - the detail
+    // product_image comes from product_images (products has no image column); the detail
     // and list pages previously showed no product photo at all, just
     // text, which made a group buy hard to recognize at a glance
     // against the product someone had actually been browsing.
     const [rows] = await db.query(
         `SELECT g.*, p.name AS product_name, p.slug AS product_slug, p.price AS product_price,
-                p.image_url AS product_image,
+                (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id
+                    ORDER BY pi.is_primary DESC, pi.id LIMIT 1) AS product_image,
                 (SELECT COUNT(*) FROM group_buy_participants gp WHERE gp.group_buy_id = g.id) AS participant_count
         FROM group_buys g
         JOIN products p ON p.id = g.product_id
@@ -36,7 +37,8 @@ exports.findOpen = async ({ productId } = {}) => {
 
     const [rows] = await db.query(
         `SELECT g.*, p.name AS product_name, p.slug AS product_slug, p.price AS product_price,
-                p.image_url AS product_image,
+                (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id
+                    ORDER BY pi.is_primary DESC, pi.id LIMIT 1) AS product_image,
                 (SELECT COUNT(*) FROM group_buy_participants gp WHERE gp.group_buy_id = g.id) AS participant_count
         FROM group_buys g
         JOIN products p ON p.id = g.product_id
